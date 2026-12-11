@@ -37,7 +37,7 @@
     "electron": "^45.7.0",
     "electron-builder": "^26.18.0"
   },
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "repository": {
     "type": "git",
     "url": "https://github.com/DPGCore/dpg-video-editor.git"

@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DPG Video Editor – Free, private video editor for Windows</title>
+<meta name="description" content="DPG Video Editor by DPGCore: a simple, free video editor for Windows. Trim, split and export YouTube, Shorts and Reels videos. Works offline – your videos never leave your PC.">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%234f8cff'/%3E%3Cpath d='M12 9l12 7-12 7z' fill='white'/%3E%3C/svg%3E">
+<style>
+  :root { --bg:#0f1116; --panel:#171a22; --panel2:#1e222c; --line:#2a2f3c; --text:#e8eaf0; --muted:#98a0b3; --accent:#4f8cff; --accent2:#7c5cff; --ok:#3ccf91; }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.6 "Segoe UI", system-ui, -apple-system, sans-serif; }
+  a { color:var(--accent); text-decoration:none; }
+  .wrap { max-width:1080px; margin:0 auto; padding:0 22px; }
+  nav { position:sticky; top:0; z-index:10; background:rgba(15,17,22,.85); backdrop-filter:blur(10px); border-bottom:1px solid var(--line); }
+  nav .wrap { display:flex; align-items:center; gap:22px; height:60px; }
+  .brand { display:flex; align-items:center; gap:10px; font-weight:700; color:var(--text); }
+  .logo { width:30px; height:30px; border-radius:8px; background:var(--accent); display:grid; place-items:center; }
+  .logo svg { width:12px; fill:#fff; margin-left:2px; }
+  nav .links { margin-left:auto; display:flex; gap:20px; font-size:14px; }
+  nav .links a { color:var(--muted); } nav .links a:hover { color:var(--text); }
+  .btn { display:inline-flex; align-items:center; gap:9px; padding:13px 22px; border-radius:10px; font-weight:600; border:1px solid var(--line); color:var(--text); background:var(--panel2); }
+  .btn:hover { border-color:#4a5168; }
+  .btn.primary { background:linear-gradient(135deg,var(--accent),var(--accent2)); border:0; color:#fff; box-shadow:0 8px 30px rgba(79,140,255,.3); }
+  .btn small { font-weight:400; opacity:.8; }
+  header.hero { padding:70px 0 40px; text-align:center; background:radial-gradient(ellipse at top, rgba(79,140,255,.18), transparent 60%); }
+  .pill { display:inline-block; padding:5px 13px; border-radius:99px; background:var(--panel2); border:1px solid var(--line); color:var(--muted); font-size:13px; margin-bottom:18px; }
+  h1 { font-size:clamp(34px,6vw,58px); line-height:1.1; margin:0 0 16px; letter-spacing:-.02em; }
+  h1 span { background:linear-gradient(135deg,#7fb0ff,#b49cff); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .lead { font-size:19px; color:var(--muted); max-width:640px; margin:0 auto 30px; }
+  .cta { display:flex; gap:12px; justify-content:center; flex-wrap:wrap; }
+  .note { font-size:13px; color:var(--muted); margin-top:14px; }
+  .shot { margin:46px auto 0; max-width:1000px; border-radius:14px; overflow:hidden; border:1px solid var(--line); box-shadow:0 30px 80px rgba(0,0,0,.5); }
+  .shot img { width:100%; display:block; }
+  section { padding:70px 0; }
+  section.alt { background:var(--panel); border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
+  h2 { font-size:32px; margin:0 0 10px; letter-spacing:-.01em; }
+  .sub { color:var(--muted); margin:0 0 36px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:16px; }
+  .card { background:var(--panel2); border:1px solid var(--line); border-radius:12px; padding:20px; }
+  .card .ic { font-size:24px; margin-bottom:8px; }
+  .card h3 { margin:0 0 6px; font-size:17px; }
+  .card p { margin:0; color:var(--muted); font-size:14.5px; }
+  ol.steps { list-style:none; padding:0; margin:0; counter-reset:s; display:grid; gap:14px; }
+  ol.steps li { counter-increment:s; display:grid; grid-template-columns:44px 1fr; gap:14px; background:var(--panel2); border:1px solid var(--line); border-radius:12px; padding:18px; }
+  ol.steps li::before { content:counter(s); width:44px; height:44px; border-radius:50%; background:var(--accent); display:grid; place-items:center; font-weight:700; font-size:18px; }
+  ol.steps h3 { margin:0 0 4px; font-size:17px; }
+  ol.steps p { margin:0; color:var(--muted); }
+  kbd { background:#262b37; border:1px solid #3a4152; border-bottom-width:2px; border-radius:5px; padding:1px 7px; font:13px Consolas, monospace; color:var(--text); }
+  table { width:100%; border-collapse:collapse; background:var(--panel2); border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+  td { padding:11px 16px; border-bottom:1px solid var(--line); }
+  tr:last-child td { border-bottom:0; }
+  td:first-child { width:220px; }
+  .privacy { display:grid; grid-template-columns:1fr 1fr; gap:24px; align-items:start; }
+  .privacy ul { list-style:none; padding:0; margin:0; display:grid; gap:10px; }
+  .privacy li { padding-left:30px; position:relative; }
+  .privacy li::before { content:"✓"; position:absolute; left:0; top:0; width:20px; height:20px; border-radius:50%; background:rgba(60,207,145,.15); color:var(--ok); display:grid; place-items:center; font-size:12px; font-weight:700; }
+  .shield { font-size:64px; text-align:center; padding:28px; background:var(--panel2); border:1px solid var(--line); border-radius:14px; }
+  .shield p { font-size:15px; color:var(--muted); margin:10px 0 0; }
+  details { background:var(--panel2); border:1px solid var(--line); border-radius:10px; padding:14px 18px; margin-bottom:10px; }
+  summary { cursor:pointer; font-weight:600; }
+  details p { color:var(--muted); margin:10px 0 0; }
+  .req { display:flex; flex-wrap:wrap; gap:10px; margin-top:26px; justify-content:center; }
+  .req span { background:var(--panel2); border:1px solid var(--line); border-radius:99px; padding:6px 14px; font-size:13px; color:var(--muted); }
+  footer { padding:40px 0; border-top:1px solid var(--line); color:var(--muted); font-size:14px; }
+  footer .wrap { display:flex; flex-wrap:wrap; gap:16px; justify-content:space-between; }
+  footer strong { color:var(--text); }
+  @media (max-width:760px) { nav .links { display:none; } .privacy { grid-template-columns:1fr; } td:first-child { width:auto; } }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="#"><span class="logo"><svg viewBox="0 0 10 12"><path d="M0 0l10 6-10 6z"/></svg></span>DPG Video Editor</a>
+    <div class="links">
+      <a href="#features">Features</a>
+      <a href="#how">How to use</a>
+      <a href="#shortcuts">Shortcuts</a>
+      <a href="#privacy">Privacy</a>
+      <a href="#faq">FAQ</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="pill">Version 1.0 · Free · For Windows 10 &amp; 11</div>
+    <h1>Edit your videos.<br><span>Simple, fast and private.</span></h1>
+    <p class="lead">Cut, trim and put your clips together, then export them for YouTube, Shorts or Reels. Made for gameplay videos like Minecraft and Roblox. It all happens on your own PC.</p>
+    <div class="cta">
+      <a class="btn primary" href="https://github.com/DPGCore/dpg-video-editor/releases/latest/download/DPG-Video-Editor.exe">⬇ Download .exe <small>(single file)</small></a>
+      <a class="btn" href="https://github.com/DPGCore/dpg-video-editor/releases/latest/download/DPG-Video-Editor-Windows.zip">⬇ Download .zip <small>(folder version)</small></a>
+    </div>
+    <p class="note">No installation needed · No account · No ads · Works offline</p>
+    <div class="shot"><img src="screenshot.jpg" alt="DPG Video Editor showing the media list, video preview, clip settings and timeline" loading="lazy"></div>
+  </div>
+</header>
+
+<section id="features">
+  <div class="wrap">
+    <h2>Everything you need, nothing you don't</h2>
+    <p class="sub">An easy editor that does the basics really well.</p>
+    <div class="grid">
+      <div class="card"><div class="ic">📂</div><h3>Easy import</h3><p>Click Import or drag videos from File Explorer straight into the editor. Works with MP4, MOV, MKV, WEBM, AVI and more.</p></div>
+      <div class="card"><div class="ic">✂️</div><h3>Trim &amp; split</h3><p>Drag a clip's edges to trim it, or press <kbd>S</kbd> to cut at the red playhead. Remove the parts you don't want.</p></div>
+      <div class="card"><div class="ic">🔀</div><h3>Reorder clips</h3><p>Drag clips around on the timeline to change their order. Duplicate any clip with one click.</p></div>
+      <div class="card"><div class="ic">↶</div><h3>Undo &amp; redo</h3><p>Made a mistake? Press <kbd>Ctrl</kbd>+<kbd>Z</kbd>. Up to 200 steps of undo.</p></div>
+      <div class="card"><div class="ic">🔊</div><h3>Sound control</h3><p>Mute any clip or turn its volume up or down, from 0% to 200%.</p></div>
+      <div class="card"><div class="ic">📱</div><h3>YouTube, Shorts &amp; Reels</h3><p>16:9 (1080p or 720p), vertical 9:16 or square 1:1. Pick Fit (black bars) or Fill (crop).</p></div>
+      <div class="card"><div class="ic">🎬</div><h3>High quality MP4</h3><p>Export at 24, 30 or 60 fps in High, Normal or Fast quality, with a live progress bar.</p></div>
+      <div class="card"><div class="ic">💾</div><h3>Save projects</h3><p>Save your edit as a <code>.dpgvideo</code> file and continue later, right where you stopped.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="how" class="alt">
+  <div class="wrap">
+    <h2>How to use it</h2>
+    <p class="sub">From recording to finished video in a few minutes.</p>
+    <ol class="steps">
+      <li><div><h3>Download and open</h3><p>Download the <b>.exe</b> and double-click it. If you downloaded the <b>.zip</b>, right-click it → <b>Extract All</b>, then open <b>DPG Video Editor.exe</b> in the folder. If Windows shows "Windows protected your PC", click <b>More info → Run anyway</b>.</p></div></li>
+      <li><div><h3>Import your videos</h3><p>Click <b>+ Import</b> or drag video files into the window. The first videos go straight onto the timeline. If your video is vertical, the editor switches to Shorts 9:16 for you.</p></div></li>
+      <li><div><h3>Choose a format</h3><p>At the top, pick <b>YouTube 16:9</b>, <b>Shorts / Reels 9:16</b> or <b>Square 1:1</b>. Choose <b>Fit</b> to keep the whole picture, or <b>Fill</b> to crop it so it fills the screen.</p></div></li>
+      <li><div><h3>Cut out what you don't need</h3><p>Click on the timeline to move the red playhead. Press <b>Space</b> to watch. Press <b>S</b> to split the clip at the playhead, click the part you don't want and press <b>Delete</b>. You can also drag the orange edges of a clip to trim it.</p></div></li>
+      <li><div><h3>Arrange your clips</h3><p>Drag clips left or right to change the order. Double-click a video in the Media list to add it again. Use the Clip panel on the right to mute it or change its volume.</p></div></li>
+      <li><div><h3>Export</h3><p>Click <b>⬇ Export MP4</b>, pick the quality and frame rate (60 fps is great for gameplay), choose where to save, and wait for the progress bar. Click <b>Show in folder</b> to find your finished video.</p></div></li>
+    </ol>
+  </div>
+</section>
+
+<section id="shortcuts">
+  <div class="wrap">
+    <h2>Keyboard shortcuts</h2>
+    <p class="sub">Edit faster without the mouse.</p>
+    <table>
+      <tr><td><kbd>Space</kbd></td><td>Play / pause</td></tr>
+      <tr><td><kbd>S</kbd></td><td>Split clip at the playhead</td></tr>
+      <tr><td><kbd>Delete</kbd></td><td>Delete the selected clip</td></tr>
+      <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>Move one frame (hold <kbd>Shift</kbd> to move one second)</td></tr>
+      <tr><td><kbd>Home</kbd> <kbd>End</kbd></td><td>Go to start / end</td></tr>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd></td><td>Undo / redo</td></tr>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>D</kbd></td><td>Duplicate the selected clip</td></tr>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>I</kbd> / <kbd>Ctrl</kbd>+<kbd>E</kbd></td><td>Import videos / export video</td></tr>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd> / <kbd>Ctrl</kbd>+<kbd>O</kbd></td><td>Save / open project</td></tr>
+      <tr><td><kbd>Ctrl</kbd> + mouse wheel</td><td>Zoom the timeline in and out</td></tr>
+    </table>
+  </div>
+</section>
+
+<section id="privacy" class="alt">
+  <div class="wrap privacy">
+    <div>
+      <h2>Your videos stay yours</h2>
+      <p class="sub">DPG Video Editor runs completely on your computer. Nothing you edit is sent anywhere.</p>
+      <ul>
+        <li><b>Works 100% offline.</b> The app doesn't connect to the internet at all.</li>
+        <li><b>No uploading.</b> Your videos and projects never leave your PC.</li>
+        <li><b>No account, no sign-in</b> and no email needed.</li>
+        <li><b>No tracking, no analytics, no ads</b> inside the app.</li>
+        <li><b>No personal data collected</b>, so there is nothing that can leak.</li>
+        <li><b>This website</b> uses no cookies, trackers or analytics. It's hosted on GitHub Pages, which follows the <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement" rel="noopener">GitHub Privacy Statement</a>.</li>
+      </ul>
+    </div>
+    <div class="shield">🔒<p>Offline · Private · No data collected</p></div>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="wrap">
+    <h2>Questions</h2>
+    <p class="sub">Quick answers to common problems.</p>
+    <details><summary>Windows says "Windows protected your PC". Is it safe?</summary><p>That message shows for apps from small developers that haven't paid for a code-signing certificate. Click <b>More info → Run anyway</b>. Only download the editor from this website or the official DPGCore GitHub page.</p></details>
+    <details><summary>Which should I download, the .exe or the .zip?</summary><p>The <b>.exe</b> is a single file and the easiest choice. The <b>.zip</b> is the folder version. It opens a little faster each time, but you need to extract it first.</p></details>
+    <details><summary>The preview says it can't play my video.</summary><p>Some special formats, such as certain phone videos recorded in HEVC/H.265, can't be shown in the preview. You can still edit them and the export will work.</p></details>
+    <details><summary>Exporting is slow.</summary><p>Choose <b>Fast</b> quality or 30 fps instead of 60 fps. Long videos take longer. Keep your laptop plugged in while exporting.</p></details>
+    <details><summary>I moved my video files and now my project is missing clips.</summary><p>A project remembers where your videos are saved. Put the files back in their old folder and open the project again.</p></details>
+    <div class="req"><span>Windows 10 / 11 (64-bit)</span><span>4 GB RAM or more</span><span>About 350 MB free space</span></div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div><strong>DPG Video Editor</strong> by <strong>DPGCore</strong><br>© 2026 DPGCore. All rights reserved.</div>
+    <div>DPG Video Editor and its name, logo and design are the property of DPGCore.<br>Video export uses <a href="https://ffmpeg.org" rel="noopener">FFmpeg</a>, which is licensed under the GPL.</div>
+  </div>
+</footer>
+
+</body>
+</html>

@@ -1,21 +1,27 @@
-MIT License
+DPG Video Editor
+Copyright (c) 2026 DPGCore. All rights reserved.
 
-Copyright (c) 2026 DPGCore
+This software, including its source code, name, logo, design and website,
+is the property of DPGCore.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+You MAY:
+  - download the official release and use it for free, for personal or
+    commercial video editing. The videos you make with it belong to you.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+You may NOT, without written permission from DPGCore:
+  - copy, modify, redistribute, re-upload, sell or rent this software or its
+    source code;
+  - publish this software, or any changed version of it, under another name;
+  - remove or change this notice or the DPGCore credits.
+
+Viewing the source code on GitHub does not give you any of these rights.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+IMPLIED. IN NO EVENT SHALL DPGCORE BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY ARISING FROM THE USE OF THIS SOFTWARE.
+
+Third-party components:
+  - FFmpeg (https://ffmpeg.org) is included for video export. FFmpeg is NOT
+    owned by DPGCore and stays under its own license (GPL). Its source code
+    is available at https://ffmpeg.org/download.html
+  - Electron (https://www.electronjs.org) is used under the MIT License.

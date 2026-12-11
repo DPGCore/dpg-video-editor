@@ -13,6 +13,24 @@ let win;
 let exportProc = null;
 const proxyJobs = new Map(); // srcPath -> Promise<string|null>
 
+// Limit how many FFmpeg jobs run in the background so the laptop stays smooth.
+function makeQueue(limit) {
+  let running = 0; const q = [];
+  const next = () => {
+    while (running < limit && q.length) {
+      const { fn, resolve } = q.shift(); running++;
+      Promise.resolve().then(fn).then(resolve, () => resolve(null)).finally(() => { running--; next(); });
+    }
+  };
+  return (fn) => new Promise((resolve) => { q.push({ fn, resolve }); next(); });
+}
+const bgQueue = makeQueue(2);     // thumbnails, filmstrips, waveforms
+const proxyQueue = makeQueue(1);  // preview copies, one at a time
+
+// Only one copy of the app at a time (two copies would fight over the autosave).
+if (!app.requestSingleInstanceLock()) { app.quit(); }
+app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
+
 // ---------- paths & logging ----------
 const userDir = () => app.getPath('userData');
 const proxyDir = () => { const d = path.join(userDir(), 'preview-cache'); fs.mkdirSync(d, { recursive: true }); return d; };
@@ -57,6 +75,9 @@ function createWindow() {
   Menu.setApplicationMenu(null);
   win.once('ready-to-show', () => { win.maximize(); win.show(); });
   win.loadFile(path.join(__dirname, 'index.html'));
+  // If the page crashes or freezes, still let the user close the window.
+  win.webContents.on('render-process-gone', () => { win.__canClose = true; });
+  win.on('unresponsive', () => { win.__canClose = true; });
   win.on('close', (e) => {
     if (win.__canClose) return;
     e.preventDefault();
@@ -128,28 +149,36 @@ ipcMain.handle('probe', async (_e, file) => {
 
 ipcMain.handle('file-url', (_e, p) => pathToFileURL(p).href);
 
-// Filmstrip: N frames side by side in one image.
-ipcMain.handle('filmstrip', async (_e, file, duration, frames) => {
+// Filmstrip: N small frames, taken with fast keyframe seeks (quick even for 1-hour recordings).
+async function grabFrame(file, t, w, h, keyOnly) {
+  const args = ['-hide_banner', '-loglevel', 'error'];
+  if (keyOnly) args.push('-skip_frame', 'nokey');
+  args.push('-ss', Math.max(0, t).toFixed(3), '-i', file, '-an', '-sn', '-frames:v', '1',
+    '-vf', `scale=${w}:${h}:force_original_aspect_ratio=increase,crop=${w}:${h}`, '-f', 'image2pipe', '-vcodec', 'mjpeg', '-q:v', '6', '-');
+  const r = await runFfmpeg(args);
+  return r.stdout.length ? 'data:image/jpeg;base64,' + r.stdout.toString('base64') : null;
+}
+ipcMain.handle('filmstrip', (_e, file, duration, frames) => bgQueue(async () => {
   frames = Math.max(1, Math.min(frames || 10, 40));
-  const rate = frames / Math.max(0.1, duration);
-  const r = await runFfmpeg(['-hide_banner', '-loglevel', 'error', '-i', file, '-an', '-sn',
-    '-vf', `fps=${rate.toFixed(6)},scale=128:72:force_original_aspect_ratio=increase,crop=128:72,tile=${frames}x1`,
-    '-frames:v', '1', '-f', 'image2pipe', '-vcodec', 'mjpeg', '-q:v', '6', '-']);
-  return r.stdout.length ? 'data:image/jpeg;base64,' + r.stdout.toString('base64') : null;
-});
+  const out = [];
+  let last = null;
+  for (let i = 0; i < frames; i++) {
+    const t = Math.min(duration - 0.05, (i + 0.5) * duration / frames);
+    let f = await grabFrame(file, t, 128, 72, true);
+    if (!f) f = await grabFrame(file, t, 128, 72, false);
+    out.push(f || last); if (f) last = f;
+  }
+  return out;
+}));
 
-ipcMain.handle('thumb', async (_e, file, t) => {
-  const r = await runFfmpeg(['-hide_banner', '-loglevel', 'error', '-ss', String(Math.max(0, t)), '-i', file,
-    '-frames:v', '1', '-vf', 'scale=192:108:force_original_aspect_ratio=increase,crop=192:108', '-f', 'image2pipe', '-vcodec', 'mjpeg', '-q:v', '5', '-']);
-  return r.stdout.length ? 'data:image/jpeg;base64,' + r.stdout.toString('base64') : null;
-});
+ipcMain.handle('thumb', (_e, file, t) => bgQueue(() => grabFrame(file, t, 192, 108, false)));
 
-ipcMain.handle('waveform', async (_e, file, color) => {
+ipcMain.handle('waveform', (_e, file, color) => bgQueue(async () => {
   const r = await runFfmpeg(['-hide_banner', '-loglevel', 'error', '-i', file, '-vn',
     '-filter_complex', `aformat=channel_layouts=mono,compand,showwavespic=s=2000x80:colors=${color || '#ffffff'}`,
     '-frames:v', '1', '-f', 'image2pipe', '-vcodec', 'png', '-']);
   return r.stdout.length ? 'data:image/png;base64,' + r.stdout.toString('base64') : null;
-});
+}));
 
 // Preview copy for files the built-in player can't decode (HEVC, MKV, 10-bit, WMA...).
 ipcMain.handle('make-proxy', async (_e, file, kind, duration) => {
@@ -165,12 +194,13 @@ ipcMain.handle('make-proxy', async (_e, file, kind, duration) => {
       : ['-hide_banner', '-y', '-i', file, '-map', '0:v:0', '-map', '0:a:0?', '-vf', 'scale=-2:540,format=yuv420p',
         '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '27', '-g', '15', '-c:a', 'aac', '-b:a', '128k', '-ac', '2',
         '-movflags', '+faststart', '-progress', 'pipe:1', '-nostats', tmp];
-    const r = await runFfmpeg(args, {
+    const r = await proxyQueue(() => runFfmpeg(args, {
       onStdout: (s) => {
         const m = /out_time_us=(\d+)/g; let x, last; while ((x = m.exec(s))) last = x;
         if (last && win) win.webContents.send('proxy-progress', file, Math.min(1, (+last[1] / 1e6) / Math.max(0.1, duration)));
       },
-    });
+    }));
+    if (!r) return null;
     if (r.code !== 0) { log('proxy failed', file, r.stderr.slice(-1500)); try { fs.unlinkSync(tmp); } catch (_) {} return null; }
     fs.renameSync(tmp, out);
     return pathToFileURL(out).href;
@@ -284,6 +314,10 @@ function runExport(job, encoder) {
 
 ipcMain.handle('export', async (_e, job) => {
   if (exportProc) return { ok: false, error: 'An export is already running.' };
+  const norm = (p) => path.resolve(p).toLowerCase();
+  const inputs = new Set([...job.video, ...(job.audio || [])].map((c) => norm(c.path)));
+  if (inputs.has(norm(job.output))) return { ok: false, error: 'You chose the same file as one of the videos or songs in your project. Please export with a different file name.' };
+  try { fs.mkdirSync(path.dirname(job.output), { recursive: true }); } catch (_) {}
   let encoder = 'libx264';
   if (job.useGpu) { const hw = await hardwareEncoders(); if (hw.length) encoder = hw[0]; }
   let r = await runExport(job, encoder);

@@ -14,7 +14,7 @@ const FRAME = 1 / 30;
 const MIN_LEN = 0.1;
 
 const state = {
-  media: [],   // {id, path, name, kind, duration, width, height, hasAudio, needsProxy, url, proxy:{state,frac}, thumb, stripImg, frames, wave, missing}
+  media: [],   // {id, path, name, kind, duration, width, height, hasAudio, needsProxy, url, proxy:{state,frac}, thumb, stripFrames, wave, missing}
   video: [],   // {id, mediaId, in, out, volume, muted}
   audio: [],   // {id, mediaId, track:'music'|'voice', start, in, out, volume, fadeIn, fadeOut}
   format: '16:9', fit: 'fit', zoom: 40, playhead: 0, selected: null,
@@ -150,9 +150,10 @@ function loadMediaExtras(m) {
   if (m.needsProxy && !m.url) ensurePreview(m);
   if (m.kind === 'video') {
     api.thumb(m.path, Math.min(1, m.duration * 0.1)).then((t) => { m.thumb = t; renderMedia(); });
-    m.frames = clamp(Math.ceil(m.duration / 2), 4, 40);
-    api.filmstrip(m.path, m.duration, m.frames).then((s) => {
-      if (!s) return; const img = new Image(); img.onload = () => { m.stripImg = img; renderTimeline(); }; img.src = s;
+    api.filmstrip(m.path, m.duration, clamp(Math.ceil(m.duration / 3), 4, 40)).then((frames) => {
+      if (!frames || !frames.length) return;
+      let loaded = 0;
+      m.stripFrames = frames.map((src) => { const img = new Image(); img.onload = () => { if (++loaded === frames.length || loaded % 8 === 0) renderTimeline(); }; if (src) img.src = src; return img; });
     });
   }
   if (m.hasAudio) api.waveform(m.path, '#ffffffcc').then((w) => { m.wave = w; renderTimeline(); });
@@ -213,17 +214,17 @@ function renderMedia() {
 }
 
 function drawStrip(canvas, clip, m, w, h) {
-  const img = m.stripImg; if (!img) return;
+  const frames = m.stripFrames; if (!frames) return;
   const cw = Math.min(Math.max(1, Math.round(w)), 8000), ch = Math.max(1, Math.round(h));
   canvas.width = cw; canvas.height = ch;
   const ctx = canvas.getContext('2d');
   const scale = cw / Math.max(1, w);
   const tw = Math.max(8, ch * 16 / 9);
-  const fw = img.width / m.frames;
+  const n = frames.length;
   for (let x = 0; x < cw; x += tw) {
     const t = clip.in + ((x + tw / 2) / scale) / state.zoom;
-    const idx = clamp(Math.floor((t / m.duration) * m.frames), 0, m.frames - 1);
-    ctx.drawImage(img, idx * fw, 0, fw, img.height, x, 0, tw, ch);
+    const img = frames[clamp(Math.floor((t / m.duration) * n), 0, n - 1)];
+    if (img && img.complete && img.naturalWidth) ctx.drawImage(img, x, 0, tw, ch);
   }
 }
 
@@ -478,7 +479,7 @@ async function seekTo(t, playAfter) {
   syncAudio();
 }
 
-let clockBase = 0, clockStart = 0;
+let clockBase = 0, clockStart = 0, waitSince = 0;
 function play() {
   if (!state.video.length && !state.audio.length) return;
   if (state.playhead >= contentEnd() - 0.05) state.playhead = 0;
@@ -501,8 +502,10 @@ function tick() {
   const c = state.video[curIndex];
   const el = vids[act];
   const m = c && mediaOf(c);
+  let waiting = !!c;
   if (c && m && m.url && el.dataset.url === m.url) {
     if (!advancing && !el.seeking && el.readyState >= 2) {
+      waiting = false;
       if (el.paused) el.play().catch(() => {});
       const src = el.currentTime;
       state.playhead = clipStart(curIndex) + clamp(src - c.in, 0, len(c));
@@ -514,7 +517,8 @@ function tick() {
     // after the last video clip (music still playing) or audio-only: run on the clock
     state.playhead = clockStart + (performance.now() - clockBase) / 1000;
     if (state.playhead >= contentEnd()) { state.playhead = contentEnd(); renderPlayhead(); pause(); syncAudio(); return; }
-  } // else: waiting for this clip's preview copy
+  } // else: waiting for this clip's video to load or its preview copy
+  if (waiting) { if (!waitSince) waitSince = performance.now(); } else waitSince = 0;
   if (!state.playing) return;
   syncAudio(); renderPlayhead(); autoScroll(); updateRecInfo();
   if (recorder && recorder.state === 'recording' && state.playhead >= contentEnd() - 0.01) stopRecording();
@@ -575,12 +579,13 @@ function syncAudio() {
     const inside = t >= a.start && t < a.start + L - 0.02;
     const el = (inside && state.playing) || audioEls.has(a.id) ? audioFor(a) : null;
     if (!el) continue;
-    if (!state.playing || !inside) { if (!el.paused) el.pause(); continue; }
+    const stalled = waitSince && performance.now() - waitSince > 300; // video is still loading: let the music wait too
+    if (!state.playing || !inside || stalled) { if (!el.paused) el.pause(); continue; }
     const pos = t - a.start;
     let v = a.volume;
     if (a.fadeIn > 0 && pos < a.fadeIn) v *= pos / a.fadeIn;
     if (a.fadeOut > 0 && L - pos < a.fadeOut) v *= (L - pos) / a.fadeOut;
-    el.volume = clamp(v, 0, 1);
+    el.volume = recMuteVideo ? 0 : clamp(v, 0, 1); // no music in the speakers while recording (stops echo)
     if (el.readyState < 1) continue;
     const target = a.in + pos;
     if (el.paused) { el.currentTime = target; el.play().catch(() => {}); }
@@ -1001,6 +1006,12 @@ async function newProject() {
   resetPrep(); updateTitle(); renderAll(); seekTo(0);
 }
 api.onRequestClose(async () => {
+  if (exporting) {
+    const v = await confirmBox('Your video is still exporting', 'If you close now, the export will stop and the video won\u2019t be finished.', [
+      { label: 'Keep exporting', value: 'keep', primary: true }, { label: 'Stop and close', value: 'close' }]);
+    if (v !== 'close') return;
+    await api.cancelExport();
+  }
   if (state.dirty && (state.video.length || state.audio.length)) {
     const v = await confirmBox('Save before closing?', 'Your project has changes that are not saved yet.', [
       { label: 'Cancel', value: 'cancel' }, { label: "Don't save", value: 'no' }, { label: 'Save', value: 'save', primary: true }]);
@@ -1012,7 +1023,7 @@ api.onRequestClose(async () => {
 });
 
 // ---------------- export ----------------
-let lastExport = null, lastError = '';
+let lastExport = null, lastError = '', exporting = false;
 async function openExport() {
   if (!state.video.length) return toast('Add at least one video clip first');
   pause(); closeRecorder();
@@ -1042,7 +1053,9 @@ async function runExport() {
     video: state.video.map((c) => { const m = mediaOf(c); return { path: m.path, in: c.in, out: c.out, hasAudio: m.hasAudio, muted: !!c.muted, volume: c.volume ?? 1 }; }),
     audio: state.audio.map((a) => ({ path: mediaOf(a).path, start: a.start, in: a.in, out: a.out, volume: a.volume, fadeIn: a.fadeIn || 0, fadeOut: a.fadeOut || 0 })),
   };
+  exporting = true;
   const r = await api.exportVideo(job);
+  exporting = false;
   $('btnExportStop').classList.add('hidden'); $('btnExportClose').classList.remove('hidden');
   if (r.ok) {
     lastExport = r.output;
@@ -1134,6 +1147,7 @@ window.addEventListener('keydown', (e) => {
   else if (k === '-') setZoom(state.zoom / 1.4);
   else if (k === 'escape') { state.selected = null; renderTimeline(); renderInspector(); updateButtons(); }
 });
+document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('button'); if (b) setTimeout(() => b.blur(), 0); }, true);
 let resizeTimer;
 window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { layoutStage(); renderTimeline(); }, 60); });
 

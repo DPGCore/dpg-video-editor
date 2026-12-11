@@ -9,7 +9,7 @@
 <body>
 <!-- © 2026 DPGCore. All rights reserved. -->
 <header class="topbar">
-  <div class="brand"><img src="icon.png" alt=""> DPG Video Editor</div>
+  <div class="brand"><img src="icon.png" alt=""> <span>DPG Video Editor</span></div>
   <div class="group">
     <button id="btnNew" title="New project (Ctrl+N)">📄 New</button>
     <button id="btnOpen" title="Open project (Ctrl+O)">📂 Open</button>
@@ -21,7 +21,7 @@
   </div>
   <div class="spacer"></div>
   <div class="group">
-    <label title="Size of your finished video">Video size
+    <label title="Size of your finished video"><span class="lbl-text">Video size</span>
       <select id="selFormat">
         <option value="16:9">YouTube 16:9 · 1080p</option>
         <option value="9:16">Shorts / Reels / TikTok 9:16</option>
@@ -29,10 +29,10 @@
         <option value="16:9-720">YouTube 16:9 · 720p</option>
       </select>
     </label>
-    <label title="What to do when a clip has a different shape">Fit
+    <label title="What to do when a clip has a different shape"><span class="lbl-text">Fit</span>
       <select id="selFit">
-        <option value="fit">Show whole video (black bars)</option>
-        <option value="fill">Fill screen (crop edges)</option>
+        <option value="fit">Show all (black bars)</option>
+        <option value="fill">Fill screen (crop)</option>
       </select>
     </label>
   </div>
@@ -74,7 +74,7 @@
           <select id="selMic" title="Microphone"></select>
           <div class="meter"><div id="meterFill"></div></div>
         </div>
-        <label class="check"><input type="checkbox" id="chkRecMute" checked> Mute video sound while recording (stops echo)</label>
+        <label class="check"><input type="checkbox" id="chkRecMute" checked> Mute video and music while recording (stops echo – headphones not needed)</label>
         <div class="rec-row">
           <span id="recInfo" class="muted">Recording starts at the red playhead. Press Start, wait 3-2-1, then talk.</span>
           <div class="spacer"></div>
@@ -207,7 +207,7 @@
       <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Y</kbd></td><td>Undo / redo</td><td><kbd>+</kbd> <kbd>-</kbd></td><td>Zoom timeline</td></tr>
       <tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>Save project</td><td><kbd>Ctrl</kbd>+<kbd>E</kbd></td><td>Export</td></tr>
     </table>
-    <p class="muted small">Your videos never leave your computer. DPG Video Editor works fully offline.<br>© 2026 DPGCore. All rights reserved. · Version <span id="appVersion">2.0.0</span></p>
+    <p class="muted small">Your videos never leave your computer. DPG Video Editor works fully offline.<br>© 2026 DPGCore. All rights reserved. · Version <span id="appVersion">2.0.1</span></p>
     <div class="modal-actions"><button id="btnLogs2">Open log folder</button><button id="btnHelpClose" class="primary">Got it</button></div>
   </div>
 </div>

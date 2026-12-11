@@ -1,0 +1,45 @@
+{
+  "name": "dpg-video-editor",
+  "productName": "DPG Video Editor",
+  "version": "1.0.0",
+  "description": "Simple video editor for Windows",
+  "main": "src/main.js",
+  "author": "DPGCore",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win portable --x64"
+  },
+  "build": {
+    "appId": "com.dpgcore.videoeditor",
+    "productName": "DPG Video Editor",
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "bin/ffmpeg.exe",
+        "to": "ffmpeg.exe"
+      }
+    ],
+    "win": {
+      "target": "portable",
+      "signAndEditExecutable": false
+    },
+    "portable": {
+      "artifactName": "DPG-Video-Editor.exe"
+    },
+    "directories": {
+      "output": "dist"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/DPGCore/dpg-video-editor.git"
+  }
+}

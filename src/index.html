@@ -2,136 +2,218 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: file:; media-src file: 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: file:; media-src 'self' file: blob: mediastream:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'none'">
 <title>DPG Video Editor</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<!-- © 2026 DPGCore. All rights reserved. -->
 <header class="topbar">
-  <div class="brand"><span class="logo">▶</span> DPG Video Editor</div>
+  <div class="brand"><img src="icon.png" alt=""> DPG Video Editor</div>
   <div class="group">
-    <button id="btnNew" title="New project (Ctrl+N)">New</button>
-    <button id="btnOpen" title="Open project (Ctrl+O)">Open</button>
-    <button id="btnSave" title="Save project (Ctrl+S)">Save</button>
+    <button id="btnNew" title="New project (Ctrl+N)">📄 New</button>
+    <button id="btnOpen" title="Open project (Ctrl+O)">📂 Open</button>
+    <button id="btnSave" title="Save project (Ctrl+S)">💾 Save</button>
   </div>
   <div class="group">
-    <button id="btnUndo" title="Undo (Ctrl+Z)">↶ Undo</button>
-    <button id="btnRedo" title="Redo (Ctrl+Y)">↷ Redo</button>
-  </div>
-  <div class="group">
-    <label>Format
-      <select id="selFormat">
-        <option value="16:9">YouTube 16:9 (1920×1080)</option>
-        <option value="9:16">Shorts / Reels 9:16 (1080×1920)</option>
-        <option value="1:1">Square 1:1 (1080×1080)</option>
-        <option value="16:9-720">YouTube 720p (1280×720)</option>
-      </select>
-    </label>
-    <label>Fit
-      <select id="selFit">
-        <option value="fit">Fit (black bars)</option>
-        <option value="fill">Fill (crop)</option>
-      </select>
-    </label>
+    <button id="btnUndo" class="icon" title="Undo (Ctrl+Z)">↶</button>
+    <button id="btnRedo" class="icon" title="Redo (Ctrl+Y)">↷</button>
   </div>
   <div class="spacer"></div>
-  <button id="btnExport" class="primary">⬇ Export MP4</button>
+  <div class="group">
+    <label title="Size of your finished video">Video size
+      <select id="selFormat">
+        <option value="16:9">YouTube 16:9 · 1080p</option>
+        <option value="9:16">Shorts / Reels / TikTok 9:16</option>
+        <option value="1:1">Square 1:1 · Instagram</option>
+        <option value="16:9-720">YouTube 16:9 · 720p</option>
+      </select>
+    </label>
+    <label title="What to do when a clip has a different shape">Fit
+      <select id="selFit">
+        <option value="fit">Show whole video (black bars)</option>
+        <option value="fill">Fill screen (crop edges)</option>
+      </select>
+    </label>
+  </div>
+  <button id="btnHelp" class="icon" title="Help and shortcuts">?</button>
+  <button id="btnExport" class="primary big">⬇ Export MP4</button>
 </header>
 
 <main class="workspace">
   <section class="library">
-    <div class="panel-head">
-      <span>Media</span>
-      <button id="btnImport" class="small primary">+ Import</button>
+    <div class="panel-head"><span>Your media</span></div>
+    <div class="lib-actions">
+      <button id="btnImport" class="primary">+ Import videos</button>
+      <button id="btnImportAudio">🎵 Add music</button>
     </div>
-    <div id="mediaList" class="media-list">
-      <div class="empty">Click <b>Import</b> or drag video files here.</div>
-    </div>
+    <div id="mediaList" class="media-list"></div>
   </section>
 
   <section class="viewer">
     <div id="stageWrap" class="stage-wrap">
       <div id="stage" class="stage">
-        <video id="player" preload="auto"></video>
-        <div id="stageMsg" class="stage-msg">Add videos to the timeline to start</div>
+        <video id="vidA" preload="auto" playsinline></video>
+        <video id="vidB" preload="auto" playsinline class="off"></video>
+        <div id="stageMsg" class="stage-msg hidden"></div>
+      </div>
+      <div id="welcome" class="welcome">
+        <h1>Let's make a video 🎬</h1>
+        <p>Drag your videos here, or click the button.</p>
+        <button id="btnWelcomeImport" class="primary huge">+ Import videos</button>
+        <div class="steps">
+          <div><b>1</b>Import your clips</div>
+          <div><b>2</b>Cut the parts you don't want</div>
+          <div><b>3</b>Add music or your voice</div>
+          <div><b>4</b>Export as MP4</div>
+        </div>
+      </div>
+      <div id="recBar" class="rec-bar hidden">
+        <div class="rec-row">
+          <span class="rec-title">🎙 Record voice-over</span>
+          <select id="selMic" title="Microphone"></select>
+          <div class="meter"><div id="meterFill"></div></div>
+        </div>
+        <label class="check"><input type="checkbox" id="chkRecMute" checked> Mute video sound while recording (stops echo)</label>
+        <div class="rec-row">
+          <span id="recInfo" class="muted">Recording starts at the red playhead. Press Start, wait 3-2-1, then talk.</span>
+          <div class="spacer"></div>
+          <button id="btnRecCancel">Close</button>
+          <button id="btnRecStart" class="rec-btn">● Start recording</button>
+        </div>
+        <div id="recCount" class="rec-count hidden">3</div>
       </div>
     </div>
     <div class="transport">
-      <button id="btnStart" title="Go to start (Home)">⏮</button>
-      <button id="btnBack" title="Back 1 frame (←)">◀︎</button>
+      <button id="btnStart" class="icon" title="Go to start (Home)">⏮</button>
+      <button id="btnBack" class="icon" title="Back 1 frame (←)">◀︎</button>
       <button id="btnPlay" class="play" title="Play / Pause (Space)">▶</button>
-      <button id="btnFwd" title="Forward 1 frame (→)">▶︎</button>
-      <button id="btnEnd" title="Go to end (End)">⏭</button>
+      <button id="btnFwd" class="icon" title="Forward 1 frame (→)">▶︎</button>
+      <button id="btnEnd" class="icon" title="Go to end (End)">⏭</button>
       <span id="timeLabel" class="time">00:00.00 / 00:00.00</span>
     </div>
   </section>
 
   <section class="inspector">
-    <div class="panel-head"><span>Clip</span></div>
-    <div id="inspector" class="inspector-body">
-      <div class="empty">Select a clip on the timeline.</div>
-    </div>
+    <div class="panel-head"><span id="inspTitle">Settings</span></div>
+    <div id="inspector" class="inspector-body"></div>
   </section>
 </main>
 
 <section class="timeline-area">
   <div class="tl-tools">
-    <button id="btnSplit" title="Split at playhead (S)">✂ Split</button>
-    <button id="btnDelete" title="Delete clip (Delete)">🗑 Delete</button>
-    <button id="btnDup" title="Duplicate clip (Ctrl+D)">⧉ Duplicate</button>
-    <button id="btnLeft" title="Move clip left">⇠ Move</button>
-    <button id="btnRight" title="Move clip right">Move ⇢</button>
+    <button id="btnSplit" title="Cut the clip at the red playhead (S)">✂ Split</button>
+    <button id="btnDelete" title="Delete the selected clip (Delete)">🗑 Delete</button>
+    <button id="btnDup" title="Copy the selected clip (Ctrl+D)">⧉ Duplicate</button>
+    <span class="sep"></span>
+    <button id="btnAddMusic" class="music" title="Add background music">🎵 Add music</button>
+    <button id="btnRecord" class="voice" title="Record your voice with the microphone">🎙 Record voice</button>
+    <button id="btnAddVoice" class="voice" title="Add a voice recording you already have">📁 Voice file</button>
     <div class="spacer"></div>
-    <span class="hint">Drag clip edges to trim · drag clips to reorder · Space play · S split</span>
-    <label class="zoom">Zoom <input id="zoom" type="range" min="4" max="300" value="40"></label>
+    <span id="hint" class="hint">Tip: click the timeline to move the red line · drag clip edges to trim</span>
+    <button id="btnZoomOut" class="icon" title="Zoom out (-)">－</button>
+    <input id="zoom" type="range" min="2" max="300" value="40" title="Zoom timeline">
+    <button id="btnZoomIn" class="icon" title="Zoom in (+)">＋</button>
+    <button id="btnZoomFit" title="Show the whole video">Fit</button>
   </div>
-  <div id="tlScroll" class="tl-scroll">
-    <div id="tlInner" class="tl-inner">
-      <div id="ruler" class="ruler"></div>
-      <div id="track" class="track"><div class="track-empty">Drag media here or double-click a video in Media</div></div>
-      <div id="playhead" class="playhead"><div class="ph-head"></div></div>
+  <div class="tl">
+    <div class="tl-heads">
+      <div class="h-ruler"></div>
+      <div class="h-lane h-video">🎬 Video</div>
+      <div class="h-lane h-music">🎵 Music</div>
+      <div class="h-lane h-voice">🎙 Voice</div>
+    </div>
+    <div id="tlScroll" class="tl-scroll">
+      <div id="tlInner" class="tl-inner">
+        <div id="ruler" class="ruler"></div>
+        <div id="laneVideo" class="lane lane-video" data-track="video"></div>
+        <div id="laneMusic" class="lane lane-audio lane-music" data-track="music"></div>
+        <div id="laneVoice" class="lane lane-audio lane-voice" data-track="voice"></div>
+        <div id="playhead" class="playhead"><div class="ph-head"></div></div>
+      </div>
     </div>
   </div>
 </section>
 
+<!-- Export -->
 <div id="exportModal" class="modal hidden">
   <div class="modal-box">
-    <h2>Export video</h2>
+    <h2>Export your video</h2>
     <div id="exportSetup">
-      <label>Quality
+      <div class="kv"><span>Video size</span><b id="exSize"></b></div>
+      <div class="kv"><span>Length</span><b id="exLen"></b></div>
+      <label class="row">Quality
         <select id="selQuality">
-          <option value="high">High (slower, best quality)</option>
-          <option value="normal" selected>Normal (recommended)</option>
-          <option value="fast">Fast (quick, bigger file)</option>
+          <option value="best">Best (slower)</option>
+          <option value="good" selected>Good (recommended)</option>
+          <option value="fast">Fast (bigger file)</option>
         </select>
       </label>
-      <label>Frame rate
+      <label class="row">Frame rate
         <select id="selFps">
-          <option value="30" selected>30 fps</option>
+          <option value="30" selected>30 fps (normal)</option>
           <option value="60">60 fps (smooth gameplay)</option>
-          <option value="24">24 fps</option>
+          <option value="24">24 fps (movie look)</option>
         </select>
       </label>
-      <p id="exportInfo" class="muted"></p>
+      <label class="check"><input type="checkbox" id="chkGpu"> <span id="gpuText">Use graphics card to export faster</span></label>
       <div class="modal-actions">
         <button id="btnExportCancel">Cancel</button>
-        <button id="btnExportGo" class="primary">Choose file &amp; export</button>
+        <button id="btnExportGo" class="primary">Choose where to save &amp; export</button>
       </div>
     </div>
     <div id="exportRun" class="hidden">
       <div class="progress"><div id="progBar"></div></div>
-      <p id="progText">Starting…</p>
+      <div class="prog-line"><b id="progPct">0%</b><span id="progEta" class="muted"></span></div>
+      <p id="progText" class="muted">Starting…</p>
+      <details id="errBox" class="hidden"><summary>Error details</summary><pre id="errText"></pre>
+        <div class="modal-actions"><button id="btnCopyErr">Copy details</button><button id="btnLogs">Open log folder</button></div>
+      </details>
       <div class="modal-actions">
         <button id="btnExportStop">Stop</button>
-        <button id="btnShowFile" class="primary hidden">Show in folder</button>
         <button id="btnExportClose" class="hidden">Close</button>
+        <button id="btnShowFile" class="hidden">📂 Show in folder</button>
+        <button id="btnPlayFile" class="primary hidden">▶ Play video</button>
       </div>
     </div>
   </div>
 </div>
 
+<!-- Confirm -->
+<div id="confirmModal" class="modal hidden">
+  <div class="modal-box small">
+    <h2 id="cfTitle"></h2>
+    <p id="cfText" class="muted"></p>
+    <div id="cfBtns" class="modal-actions"></div>
+  </div>
+</div>
+
+<!-- Help -->
+<div id="helpModal" class="modal hidden">
+  <div class="modal-box">
+    <h2>How to use DPG Video Editor</h2>
+    <ol class="help-steps">
+      <li><b>Import</b> videos with the button or drag them in. They appear on the 🎬 Video track.</li>
+      <li><b>Cut:</b> click the timeline to move the red line, press <kbd>S</kbd> to split, select the part you don't want and press <kbd>Delete</kbd>. Or drag the edges of a clip.</li>
+      <li><b>Reorder:</b> drag clips left or right.</li>
+      <li><b>Music:</b> click 🎵 Add music. It fits your video length automatically and fades out at the end.</li>
+      <li><b>Voice-over:</b> click 🎙 Record voice, press Start and talk while the video plays. Or add a voice file.</li>
+      <li><b>Export:</b> click ⬇ Export MP4 and choose where to save.</li>
+    </ol>
+    <table class="keys">
+      <tr><td><kbd>Space</kbd></td><td>Play / pause</td><td><kbd>S</kbd></td><td>Split</td></tr>
+      <tr><td><kbd>Delete</kbd></td><td>Delete clip</td><td><kbd>Ctrl</kbd>+<kbd>D</kbd></td><td>Duplicate</td></tr>
+      <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>1 frame (Shift: 1 s)</td><td><kbd>Home</kbd> <kbd>End</kbd></td><td>Start / end</td></tr>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Y</kbd></td><td>Undo / redo</td><td><kbd>+</kbd> <kbd>-</kbd></td><td>Zoom timeline</td></tr>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>Save project</td><td><kbd>Ctrl</kbd>+<kbd>E</kbd></td><td>Export</td></tr>
+    </table>
+    <p class="muted small">Your videos never leave your computer. DPG Video Editor works fully offline.<br>© 2026 DPGCore. All rights reserved. · Version <span id="appVersion">2.0.0</span></p>
+    <div class="modal-actions"><button id="btnLogs2">Open log folder</button><button id="btnHelpClose" class="primary">Got it</button></div>
+  </div>
+</div>
+
 <div id="toast" class="toast hidden"></div>
-<div id="dropOverlay" class="drop-overlay hidden">Drop videos to import</div>
+<div id="dropOverlay" class="drop-overlay hidden"><div>Drop videos or music here</div></div>
 
 <script src="renderer.js"></script>
 </body>

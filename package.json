@@ -1,17 +1,18 @@
 {
   "name": "dpg-video-editor",
   "productName": "DPG Video Editor",
-  "version": "1.0.0",
-  "description": "Simple video editor for Windows",
+  "version": "2.0.0",
+  "description": "DPG Video Editor - simple, free, offline video editor for Windows by DPGCore",
   "main": "src/main.js",
   "author": "DPGCore",
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --win portable --x64"
+    "dist": "electron-builder --win portable --x64 && cd build && makensis -DVERSION=%npm_package_version% installer.nsi"
   },
   "build": {
     "appId": "com.dpgcore.videoeditor",
     "productName": "DPG Video Editor",
+    "copyright": "\u00a9 2026 DPGCore. All rights reserved.",
     "files": [
       "src/**/*",
       "package.json"
@@ -22,20 +23,26 @@
         "to": "ffmpeg.exe"
       }
     ],
+    "afterPack": "build/afterPack.js",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
     "win": {
-      "target": "portable",
-      "signAndEditExecutable": false
+      "target": [
+        "portable"
+      ],
+      "signAndEditExecutable": false,
+      "icon": "build/icon.ico"
     },
     "portable": {
       "artifactName": "DPG-Video-Editor.exe"
-    },
-    "directories": {
-      "output": "dist"
     }
   },
   "devDependencies": {
     "electron": "^45.7.0",
-    "electron-builder": "^26.18.0"
+    "electron-builder": "^26.18.0",
+    "resedit": "^3.1.1"
   },
   "license": "SEE LICENSE IN LICENSE",
   "repository": {

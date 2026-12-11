@@ -5,16 +5,24 @@ A simple, free video editor for Windows, made by **DPGCore**.
 ## Download
 **Website and guide: https://dpgcore.github.io/dpg-video-editor/**
 
-Get **DPG-Video-Editor.exe** (single file) or **DPG-Video-Editor-Windows.zip** (folder version) from the [Releases](https://github.com/DPGCore/dpg-video-editor/releases/latest) page. Double-click the .exe to run it. No installation needed.
+From the [Releases](https://github.com/DPGCore/dpg-video-editor/releases/latest) page, get:
+- **DPG-Video-Editor-Setup.exe**: the installer (recommended). Opens fastest and adds a desktop shortcut.
+- **DPG-Video-Editor.exe**: portable, runs without installing.
+- **DPG-Video-Editor-Windows.zip**: the folder version.
 > The first time you open it, Windows may say "Windows protected your PC". Click **More info → Run anyway** (the app isn't code-signed).
 
 ## Features
 - Import videos (button or drag & drop from File Explorer)
 - Timeline: trim by dragging clip edges, split at playhead (**S**), delete, duplicate, reorder by dragging
 - Undo / redo
-- Mute or change volume per clip
+- 🎵 Background music track: auto-fit to video length, fade in/out, repeat to fill
+- 🎙 Voice-over: record with your microphone (3-2-1 countdown, level meter) or import a file
+- Volume (0–200%), fades and mute for every clip
+- Plays almost any video (MP4, MKV, MOV, AVI, HEVC); automatic preview copies for hard formats
+- Fast export with Intel / NVIDIA / AMD graphics, with automatic fallback
+- Autosave and crash recovery
 - Formats: YouTube 16:9 (1080p / 720p), Shorts / Reels 9:16, Square 1:1, with Fit or Fill
-- Export to MP4 (H.264 + AAC), High / Normal / Fast quality, 24 / 30 / 60 fps
+- Export to MP4 (H.264 + AAC), Best / Good / Fast quality, 24 / 30 / 60 fps
 - Save and open projects (`.dpgvideo`)
 
 ## Shortcuts

@@ -5,7 +5,7 @@ A simple, free video editor for Windows, made by **DPGCore**.
 ## Download
 **Website and guide: https://dpgcore.github.io/dpg-video-editor/**
 
-Get **DPG-Video-Editor.exe** (single file) or **DPG-Video-Editor-Windows.zip** (folder version) from the [Releases](../../releases) page. Double-click the .exe to run it. No installation needed.
+Get **DPG-Video-Editor.exe** (single file) or **DPG-Video-Editor-Windows.zip** (folder version) from the [Releases](https://github.com/DPGCore/dpg-video-editor/releases/latest) page. Double-click the .exe to run it. No installation needed.
 > The first time you open it, Windows may say "Windows protected your PC". Click **More info → Run anyway** (the app isn't code-signed).
 
 ## Features
@@ -28,13 +28,8 @@ Get **DPG-Video-Editor.exe** (single file) or **DPG-Video-Editor-Windows.zip** (
 | Ctrl+S / Ctrl+O | Save / open project |
 | Ctrl+mouse wheel | Zoom timeline |
 
-## Build from source
-```
-npm install
-npm start          # run the app
-npm run dist       # build the Windows .exe (put ffmpeg.exe in bin/ first)
-```
-Built with Electron. Exporting uses [FFmpeg](https://ffmpeg.org) (GPL), which is bundled in the .exe.
+## Credits
+Built with Electron. Video export uses [FFmpeg](https://ffmpeg.org) (GPL), which is bundled in the .exe and keeps its own license.
 
 ## Privacy
 The app works 100% offline. It never connects to the internet, never uploads your videos and collects no data.

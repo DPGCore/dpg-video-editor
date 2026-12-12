@@ -57,6 +57,8 @@
         <video id="vidA" preload="auto" playsinline></video>
         <video id="vidB" preload="auto" playsinline class="off"></video>
         <img id="photo" class="off" alt="">
+        <div id="fxFade" class="fx-fade"></div>
+        <div id="ovLayer" class="ov-layer"></div>
         <div id="stageMsg" class="stage-msg hidden"></div>
       </div>
       <div id="welcome" class="welcome">
@@ -66,7 +68,7 @@
         <div class="steps">
           <div><b>1</b>Import videos &amp; photos</div>
           <div><b>2</b>Cut the parts you don't want</div>
-          <div><b>3</b>Add music or your voice</div>
+          <div><b>3</b>Add text, music, voice &amp; animations</div>
           <div><b>4</b>Export as MP4</div>
         </div>
       </div>
@@ -108,7 +110,9 @@
     <button id="btnDelete" title="Delete the selected clip (Delete)">🗑 Delete</button>
     <button id="btnDup" title="Copy the selected clip (Ctrl+D)">⧉ Duplicate</button>
     <span class="sep"></span>
-    <button id="btnAddPhotos2" class="photo" title="Add photos to the video track">🖼 Add photos</button>
+    <button id="btnAddText" class="text" title="Add text on top of the video (T)">🔤 Text</button>
+    <button id="btnAddOverlay" class="overlay" title="Put a picture or video on top of your video">🖼 Overlay</button>
+    <button id="btnAddPhotos2" class="photo" title="Add photos to the video track">📷 Photos</button>
     <button id="btnAddMusic" class="music" title="Add background music">🎵 Add music</button>
     <button id="btnRecord" class="voice" title="Record your voice with the microphone">🎙 Record voice</button>
     <button id="btnAddVoice" class="voice" title="Add a voice recording you already have">📁 Voice file</button>
@@ -122,6 +126,8 @@
   <div class="tl">
     <div class="tl-heads">
       <div class="h-ruler"></div>
+      <div class="h-lane h-ov">🔤 Text</div>
+      <div class="h-lane h-ov">🖼 Overlay</div>
       <div class="h-lane h-video">🎬 Video</div>
       <div class="h-lane h-music">🎵 Music</div>
       <div class="h-lane h-voice">🎙 Voice</div>
@@ -129,6 +135,8 @@
     <div id="tlScroll" class="tl-scroll">
       <div id="tlInner" class="tl-inner">
         <div id="ruler" class="ruler"></div>
+        <div id="laneText" class="lane lane-ov" data-track="text"></div>
+        <div id="laneOverlay" class="lane lane-ov" data-track="overlay"></div>
         <div id="laneVideo" class="lane lane-video" data-track="video"></div>
         <div id="laneMusic" class="lane lane-audio lane-music" data-track="music"></div>
         <div id="laneVoice" class="lane lane-audio lane-voice" data-track="voice"></div>
@@ -199,6 +207,9 @@
       <li><b>Import</b> videos with the button or drag them in. They appear on the 🎬 Video track.</li>
       <li><b>Cut:</b> click the timeline to move the red line, press <kbd>S</kbd> to split, select the part you don't want and press <kbd>Delete</kbd>. Or drag the edges of a clip.</li>
       <li><b>Reorder:</b> drag clips left or right.</li>
+      <li><b>Text:</b> click 🔤 Text, type in the box on the right, then drag the text in the preview to move it. Drag its corner to make it bigger.</li>
+      <li><b>Overlay:</b> click 🖼 Overlay to put a picture or video on top (like a facecam or logo). Drag it in the preview to move it, drag the corner to resize.</li>
+      <li><b>Animations:</b> click a clip, text or overlay and choose an animation on the right (fade, pop, slide, zoom).</li>
       <li><b>Photos:</b> click 🖼 Add photos. Each photo shows for 5 seconds – drag its edge to make it longer or shorter, or type the seconds on the right.</li>
       <li><b>Music:</b> click 🎵 Add music. It fits your video length automatically and fades out at the end.</li>
       <li><b>Voice-over:</b> click 🎙 Record voice, press Start and talk while the video plays. Or add a voice file.</li>
@@ -211,7 +222,7 @@
       <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Y</kbd></td><td>Undo / redo</td><td><kbd>+</kbd> <kbd>-</kbd></td><td>Zoom timeline</td></tr>
       <tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>Save project</td><td><kbd>Ctrl</kbd>+<kbd>E</kbd></td><td>Export</td></tr>
     </table>
-    <p class="muted small">Your videos never leave your computer. DPG Video Editor works fully offline.<br>© 2026 DPGCore. All rights reserved. · Version <span id="appVersion">2.1.0</span></p>
+    <p class="muted small">Your videos never leave your computer. DPG Video Editor works fully offline.<br>© 2026 DPGCore. All rights reserved. · Version <span id="appVersion">2.2.0</span></p>
     <div class="modal-actions"><button id="btnLogs2">Open log folder</button><button id="btnHelpClose" class="primary">Got it</button></div>
   </div>
 </div>
@@ -219,6 +230,7 @@
 <div id="toast" class="toast hidden"></div>
 <div id="dropOverlay" class="drop-overlay hidden"><div>Drop videos, photos or music here</div></div>
 
+<script src="anim.js"></script>
 <script src="renderer.js"></script>
 </body>
 </html>

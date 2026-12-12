@@ -13,6 +13,10 @@ From the [Releases](https://github.com/DPGCore/dpg-video-editor/releases/latest)
 
 ## Features
 - Import videos and photos (JPG, PNG, WEBP, GIF) by button or drag & drop from File Explorer
+- 🔤 Text on video: fonts, size, colour, bold/italic, outline / shadow / box, drag to place, corner to resize
+- 🧩 Overlays: pictures or videos on top (facecam, logo), move, resize, opacity, own sound
+- ✨ Animations: fade / pop / slide in & out for text and overlays; fade from black/white, zoom, slide transitions and slow zoom for clips and photos
+- What you see in the preview is what you get in the MP4
 - Photos show for 5 s by default (drag the edge or choose 2/3/5/10 s); phone photos keep the right rotation
 - Timeline: trim by dragging clip edges, split at playhead (**S**), delete, duplicate, reorder by dragging
 - Undo / redo

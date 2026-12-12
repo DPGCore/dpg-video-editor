@@ -290,6 +290,14 @@ const autosavePath = () => path.join(userDir(), 'autosave.dpgvideo');
 ipcMain.handle('autosave', (_e, json) => { try { if (json) fs.writeFileSync(autosavePath(), json, 'utf8'); else fs.rmSync(autosavePath(), { force: true }); } catch (_) {} });
 ipcMain.handle('load-autosave', () => { try { return fs.readFileSync(autosavePath(), 'utf8'); } catch (_) { return null; } });
 ipcMain.handle('file-exists', (_e, p) => fs.existsSync(p));
+// Text is drawn by the editor (so it looks exactly like the preview) and saved as a picture for the export.
+ipcMain.handle('write-temp-png', (_e, bytes) => {
+  const d = path.join(userDir(), 'text-cache'); fs.mkdirSync(d, { recursive: true });
+  const buf = Buffer.from(bytes);
+  const p = path.join(d, crypto.createHash('sha1').update(buf).digest('hex').slice(0, 20) + '.png');
+  if (!fs.existsSync(p)) fs.writeFileSync(p, buf);
+  return p;
+});
 
 // ---------- export ----------
 ipcMain.handle('choose-export', async (_e, name) => {

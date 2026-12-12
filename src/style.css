@@ -3,7 +3,7 @@
 :root {
   --bg: #101217; --panel: #181b23; --panel2: #20242e; --panel3: #282d39; --line: #2c3240; --text: #e9ebf1; --muted: #8e96aa;
   --accent: #4f8cff; --accent2: #3b74e6; --video: #2f63c4; --music: #18a374; --voice: #c2549b; --sel: #ffb020; --danger: #e5484d;
-  --laneV: 92px; --laneA: 56px; --ruler: 28px;
+  --laneV: 84px; --laneA: 48px; --laneO: 40px; --ruler: 26px;
 }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 13px "Segoe UI", system-ui, sans-serif; user-select: none; overflow: hidden; }
 body { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
@@ -104,7 +104,7 @@ kbd { background: #2a303d; border: 1px solid #3d4558; border-bottom-width: 2px; 
 .tl-tools .sep { width: 1px; height: 22px; background: var(--line); margin: 0 4px; }
 .tl-tools #zoom { width: 110px; }
 .hint { color: var(--muted); font-size: 11.5px; margin-right: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tl { display: flex; height: calc(var(--ruler) + var(--laneV) + 2 * var(--laneA) + 30px); }
+.tl { display: flex; height: calc(var(--ruler) + var(--laneV) + 2 * var(--laneA) + 2 * var(--laneO) + 42px); }
 .tl-heads { width: 86px; flex: none; border-right: 1px solid var(--line); background: var(--panel); }
 .h-ruler { height: var(--ruler); border-bottom: 1px solid var(--line); }
 .h-lane { display: flex; align-items: center; padding-left: 10px; font-size: 12px; font-weight: 600; color: var(--muted); margin-top: 6px; }
@@ -189,7 +189,7 @@ body { grid-template-columns: minmax(0, 1fr); }
   .tl-tools #zoom { width: 80px; }
 }
 @media (max-height: 820px) {
-  :root { --laneV: 66px; --laneA: 42px; --ruler: 24px; }
+  :root { --laneV: 56px; --laneA: 34px; --laneO: 30px; --ruler: 22px; }
   .topbar { padding: 6px 10px; }
   .transport { padding: 5px; }
   .tl-tools { padding: 5px 10px; }
@@ -213,3 +213,38 @@ button.photo { border-color: #8a6420; }
 .lib-actions .full { grid-column: 1 / -1; }
 .media-item .kind-badge { position: absolute; left: 10px; top: 8px; font-size: 13px; text-shadow: 0 1px 3px #000; }
 .lib-actions button { overflow: hidden; text-overflow: ellipsis; }
+
+/* text + overlay tracks */
+.h-ov { height: var(--laneO); }
+.lane-ov { height: var(--laneO); }
+.clip.o { position: absolute; top: 0; height: 100%; background-repeat: repeat-x; background-size: auto 100%; }
+.clip.o.half { height: 50%; } .clip.o.row1 { top: 50%; }
+.clip.textclip { background: #3b3f9e; border-color: #5a5fd6; }
+.clip.ovclip { background-color: #8a5a12; border-color: #c08020; }
+.clip.o .label { top: 50%; transform: translateY(-50%); }
+.clip.o .dur { display: none; }
+button.text { border-color: #4b50b8; } button.overlay { border-color: #9a6a1c; }
+.tag.text { background: #5a5fd633; color: #aab0ff; } .tag.overlay { background: #c0802033; color: #ffc766; }
+
+/* preview layers */
+.fx-fade { position: absolute; inset: 0; pointer-events: none; opacity: 0; }
+.ov-layer { position: absolute; inset: 0; pointer-events: none; }
+.ov-item { position: absolute; pointer-events: auto; cursor: move; transform-origin: center center; }
+.ov-item > * { width: 100%; height: 100%; display: block; pointer-events: none; }
+.ov-item video, .ov-item img { object-fit: fill; }
+.ov-item.sel { outline: 2px dashed var(--sel); outline-offset: 2px; }
+.ov-item .ov-handle { position: absolute; right: -8px; bottom: -8px; width: 16px; height: 16px; border-radius: 50%; background: var(--sel);
+  border: 2px solid #fff; cursor: nwse-resize; pointer-events: auto; display: none; }
+.ov-item.sel .ov-handle { display: block; }
+.stage video, .stage img#photo { transform-origin: center center; }
+
+/* inspector extras */
+.inspector-body textarea { width: 100%; min-height: 64px; resize: vertical; background: var(--panel2); color: var(--text); border: 1px solid var(--line);
+  border-radius: 7px; padding: 8px; font: 14px "Segoe UI", sans-serif; user-select: text; }
+.pos-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.pos-grid button { padding: 5px 0; font-size: 12px; }
+.toggles { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.toggles button.on { background: var(--accent); border-color: var(--accent); }
+.toggles input[type=color] { width: 42px; height: 32px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: none; }
+.section { border-top: 1px solid var(--line); padding-top: 10px; display: flex; flex-direction: column; gap: 10px; }
+.section > .lbl { color: var(--text) !important; font-weight: 700; }

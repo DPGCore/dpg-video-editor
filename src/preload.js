@@ -17,6 +17,7 @@ contextBridge.exposeInMainWorld('api', {
   autosave: (json) => ipcRenderer.invoke('autosave', json),
   loadAutosave: () => ipcRenderer.invoke('load-autosave'),
   fileExists: (p) => ipcRenderer.invoke('file-exists', p),
+  writeTempPng: (bytes) => ipcRenderer.invoke('write-temp-png', bytes),
   chooseExport: (name) => ipcRenderer.invoke('choose-export', name),
   hwEncoders: () => ipcRenderer.invoke('hw-encoders'),
   exportVideo: (job) => ipcRenderer.invoke('export', job),

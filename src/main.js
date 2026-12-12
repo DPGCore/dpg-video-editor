@@ -101,21 +101,63 @@ ipcMain.on('really-close', () => { if (win) { win.__canClose = true; win.close()
 
 // ---------- media ----------
 const MEDIA_EXT = ['mp4', 'mov', 'mkv', 'webm', 'avi', 'm4v', 'wmv', 'flv', '3gp', 'ts', 'mts', 'm2ts', 'mpg', 'mpeg',
-  'mp3', 'wav', 'm4a', 'aac', 'ogg', 'oga', 'opus', 'flac', 'wma', 'aiff', 'aif'];
+  'mp3', 'wav', 'm4a', 'aac', 'ogg', 'oga', 'opus', 'flac', 'wma', 'aiff', 'aif',
+  'jpg', 'jpeg', 'png', 'webp', 'bmp', 'gif', 'jfif', 'tif', 'tiff'];
+const IMAGE_EXT = ['jpg', 'jpeg', 'png', 'webp', 'bmp', 'gif', 'jfif', 'tif', 'tiff'];
 const AUDIO_EXT = ['mp3', 'wav', 'm4a', 'aac', 'ogg', 'oga', 'opus', 'flac', 'wma', 'aiff', 'aif'];
 
 ipcMain.handle('open-media', async (_e, kind) => {
   const filters = kind === 'audio'
     ? [{ name: 'Audio', extensions: AUDIO_EXT }, { name: 'All files', extensions: ['*'] }]
-    : [{ name: 'Videos and audio', extensions: MEDIA_EXT }, { name: 'All files', extensions: ['*'] }];
+    : kind === 'image'
+      ? [{ name: 'Photos', extensions: IMAGE_EXT }, { name: 'All files', extensions: ['*'] }]
+      : [{ name: 'Videos, photos and audio', extensions: MEDIA_EXT }, { name: 'Videos', extensions: MEDIA_EXT.filter((e) => !IMAGE_EXT.includes(e) && !AUDIO_EXT.includes(e)) }, { name: 'Photos', extensions: IMAGE_EXT }, { name: 'All files', extensions: ['*'] }];
   const r = await dialog.showOpenDialog(win, {
-    title: kind === 'audio' ? 'Choose music or audio' : 'Import videos', properties: ['openFile', 'multiSelections'], filters,
+    title: kind === 'audio' ? 'Choose music or audio' : kind === 'image' ? 'Add photos' : 'Import videos and photos', properties: ['openFile', 'multiSelections'], filters,
   });
   return r.canceled ? [] : r.filePaths;
 });
 
+function jpegOrientation(file) {
+  try {
+    const fd = fs.openSync(file, 'r'); const b = Buffer.alloc(131072); const n = fs.readSync(fd, b, 0, b.length, 0); fs.closeSync(fd);
+    if (b[0] !== 0xff || b[1] !== 0xd8) return 1;
+    let i = 2;
+    while (i + 4 < n) {
+      if (b[i] !== 0xff) return 1;
+      const marker = b[i + 1], size = b.readUInt16BE(i + 2);
+      if (marker === 0xe1 && b.toString('ascii', i + 4, i + 8) === 'Exif') {
+        const t = i + 10, le = b.toString('ascii', t, t + 2) === 'II';
+        const u16 = (o) => (le ? b.readUInt16LE(o) : b.readUInt16BE(o));
+        const u32 = (o) => (le ? b.readUInt32LE(o) : b.readUInt32BE(o));
+        const ifd = t + u32(t + 4), count = u16(ifd);
+        for (let k = 0; k < count; k++) {
+          const e = ifd + 2 + k * 12;
+          if (e + 12 > n) break;
+          if (u16(e) === 0x0112) { const v = u16(e + 8); return v >= 1 && v <= 8 ? v : 1; }
+        }
+        return 1;
+      }
+      if (marker === 0xda) return 1;
+      i += 2 + size;
+    }
+  } catch (_) {}
+  return 1;
+}
+
 ipcMain.handle('probe', async (_e, file) => {
   if (!fs.existsSync(file)) return { ok: false, error: 'File not found' };
+  const extI = path.extname(file).slice(1).toLowerCase();
+  if (IMAGE_EXT.includes(extI)) {
+    const r = await runFfmpeg(extI === 'gif' ? ['-hide_banner', '-i', file] : ['-hide_banner', '-f', 'image2', '-i', file]);
+    const size = /Video:[^\n]*?\b(\d{1,5})x(\d{1,5})\b/.exec(r.stderr);
+    if (!size) return { ok: false, error: 'This photo type can\u2019t be opened. Save it as JPG or PNG and try again.' };
+    const orient = /^(jpe?g|jfif)$/.test(extI) ? jpegOrientation(file) : 1;
+    let width = +size[1], height = +size[2];
+    if (orient >= 5) [width, height] = [height, width];
+    return { ok: true, kind: 'image', duration: 5, width, height, fps: 30, hasAudio: false, needsProxy: false,
+      orient, url: pathToFileURL(file).href, error: '' };
+  }
   const r = await runFfmpeg(['-hide_banner', '-i', file]);
   const s = r.stderr;
   if (r.code === -1) return { ok: false, error: 'Could not start FFmpeg: ' + s };

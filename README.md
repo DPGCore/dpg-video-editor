@@ -12,7 +12,8 @@ From the [Releases](https://github.com/DPGCore/dpg-video-editor/releases/latest)
 > The first time you open it, Windows may say "Windows protected your PC". Click **More info → Run anyway** (the app isn't code-signed).
 
 ## Features
-- Import videos (button or drag & drop from File Explorer)
+- Import videos and photos (JPG, PNG, WEBP, GIF) by button or drag & drop from File Explorer
+- Photos show for 5 s by default (drag the edge or choose 2/3/5/10 s); phone photos keep the right rotation
 - Timeline: trim by dragging clip edges, split at playhead (**S**), delete, duplicate, reorder by dragging
 - Undo / redo
 - 🎵 Background music track: auto-fit to video length, fade in/out, repeat to fill

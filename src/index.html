@@ -44,8 +44,9 @@
   <section class="library">
     <div class="panel-head"><span>Your media</span></div>
     <div class="lib-actions">
-      <button id="btnImport" class="primary">+ Import videos</button>
-      <button id="btnImportAudio">🎵 Add music</button>
+      <button id="btnImport" class="primary full">+ Import videos &amp; photos</button>
+      <button id="btnAddPhotos">🖼 Photos</button>
+      <button id="btnImportAudio">🎵 Music</button>
     </div>
     <div id="mediaList" class="media-list"></div>
   </section>
@@ -55,14 +56,15 @@
       <div id="stage" class="stage">
         <video id="vidA" preload="auto" playsinline></video>
         <video id="vidB" preload="auto" playsinline class="off"></video>
+        <img id="photo" class="off" alt="">
         <div id="stageMsg" class="stage-msg hidden"></div>
       </div>
       <div id="welcome" class="welcome">
         <h1>Let's make a video 🎬</h1>
-        <p>Drag your videos here, or click the button.</p>
+        <p>Drag your videos and photos here, or click the button.</p>
         <button id="btnWelcomeImport" class="primary huge">+ Import videos</button>
         <div class="steps">
-          <div><b>1</b>Import your clips</div>
+          <div><b>1</b>Import videos &amp; photos</div>
           <div><b>2</b>Cut the parts you don't want</div>
           <div><b>3</b>Add music or your voice</div>
           <div><b>4</b>Export as MP4</div>
@@ -106,6 +108,7 @@
     <button id="btnDelete" title="Delete the selected clip (Delete)">🗑 Delete</button>
     <button id="btnDup" title="Copy the selected clip (Ctrl+D)">⧉ Duplicate</button>
     <span class="sep"></span>
+    <button id="btnAddPhotos2" class="photo" title="Add photos to the video track">🖼 Add photos</button>
     <button id="btnAddMusic" class="music" title="Add background music">🎵 Add music</button>
     <button id="btnRecord" class="voice" title="Record your voice with the microphone">🎙 Record voice</button>
     <button id="btnAddVoice" class="voice" title="Add a voice recording you already have">📁 Voice file</button>
@@ -196,6 +199,7 @@
       <li><b>Import</b> videos with the button or drag them in. They appear on the 🎬 Video track.</li>
       <li><b>Cut:</b> click the timeline to move the red line, press <kbd>S</kbd> to split, select the part you don't want and press <kbd>Delete</kbd>. Or drag the edges of a clip.</li>
       <li><b>Reorder:</b> drag clips left or right.</li>
+      <li><b>Photos:</b> click 🖼 Add photos. Each photo shows for 5 seconds – drag its edge to make it longer or shorter, or type the seconds on the right.</li>
       <li><b>Music:</b> click 🎵 Add music. It fits your video length automatically and fades out at the end.</li>
       <li><b>Voice-over:</b> click 🎙 Record voice, press Start and talk while the video plays. Or add a voice file.</li>
       <li><b>Export:</b> click ⬇ Export MP4 and choose where to save.</li>
@@ -207,13 +211,13 @@
       <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Y</kbd></td><td>Undo / redo</td><td><kbd>+</kbd> <kbd>-</kbd></td><td>Zoom timeline</td></tr>
       <tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>Save project</td><td><kbd>Ctrl</kbd>+<kbd>E</kbd></td><td>Export</td></tr>
     </table>
-    <p class="muted small">Your videos never leave your computer. DPG Video Editor works fully offline.<br>© 2026 DPGCore. All rights reserved. · Version <span id="appVersion">2.0.1</span></p>
+    <p class="muted small">Your videos never leave your computer. DPG Video Editor works fully offline.<br>© 2026 DPGCore. All rights reserved. · Version <span id="appVersion">2.1.0</span></p>
     <div class="modal-actions"><button id="btnLogs2">Open log folder</button><button id="btnHelpClose" class="primary">Got it</button></div>
   </div>
 </div>
 
 <div id="toast" class="toast hidden"></div>
-<div id="dropOverlay" class="drop-overlay hidden"><div>Drop videos or music here</div></div>
+<div id="dropOverlay" class="drop-overlay hidden"><div>Drop videos, photos or music here</div></div>
 
 <script src="renderer.js"></script>
 </body>

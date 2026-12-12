@@ -25,7 +25,7 @@ function encoderArgs(encoder, quality) {
 /**
  * job = {
  *   output, width, height, fps, fit: 'fit'|'fill', quality: 'best'|'good'|'fast',
- *   video: [{ path, in, out, hasAudio, muted, volume }],             // played one after another
+ *   video: [{ path, in, out, hasAudio, muted, volume, image, orient }], // played one after another (photos: image=true)
  *   audio: [{ path, start, in, out, volume, fadeIn, fadeOut }],       // music + voice, placed at "start"
  * }
  */
@@ -41,13 +41,18 @@ function buildExportArgs(job, encoder = 'libx264') {
   job.video.forEach((c, i) => {
     const dur = Math.max(0.05, c.out - c.in);
     total += dur;
-    args.push('-ss', n3(c.in), '-t', n3(dur), '-i', c.path);
+    const gif = c.image && /\.gif$/i.test(c.path);
+    if (gif) args.push('-i', c.path);                       // GIF: first frame is held (tpad below)
+    else if (c.image) args.push('-f', 'image2', '-loop', '1', '-framerate', String(fps), '-t', n3(dur), '-i', c.path);
+    else args.push('-ss', n3(c.in), '-t', n3(dur), '-i', c.path);
+    // FFmpeg 6.1+ already turns phone photos upright from their EXIF data, like photo viewers do.
+    const orient = gif ? `trim=end_frame=1,tpad=stop_mode=clone:stop_duration=${n3(dur + 1)},` : '';
     const scale = fit === 'fill'
       ? `scale=${W}:${H}:force_original_aspect_ratio=increase:flags=bicubic,crop=${W}:${H}`
       : `scale=${W}:${H}:force_original_aspect_ratio=decrease:flags=bicubic,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2:color=black`;
-    f.push(`[${input}:v:0]${scale},setsar=1,fps=${fps},format=${pixfmt},trim=duration=${n3(dur)},setpts=PTS-STARTPTS[v${i}]`);
+    f.push(`[${input}:v:0]${orient}${scale},setsar=1,fps=${fps},format=${pixfmt},trim=duration=${n3(dur)},setpts=PTS-STARTPTS[v${i}]`);
     const vol = typeof c.volume === 'number' ? c.volume : 1;
-    if (c.hasAudio && !c.muted && vol > 0) {
+    if (c.hasAudio && !c.image && !c.muted && vol > 0) {
       const fd = Math.min(0.02, dur / 4);
       f.push(`[${input}:a:0]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,volume=${vol.toFixed(3)},apad,atrim=duration=${n3(dur)},asetpts=PTS-STARTPTS,afade=t=in:st=0:d=${n3(fd)},afade=t=out:st=${n3(dur - fd)}:d=${n3(fd)}[a${i}]`);
     } else {

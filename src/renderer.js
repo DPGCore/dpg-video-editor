@@ -32,6 +32,9 @@ const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const mediaById = (id) => state.media.find((m) => m.id === id);
 const mediaOf = (c) => mediaById(c.mediaId);
 const len = (c) => c.out - c.in;
+const isImg = (m) => m && m.kind === 'image';
+const PHOTO_SECONDS = 5;
+const maxOut = (m) => (isImg(m) ? 3600 : m.duration); // a photo can be shown as long as you like
 const total = () => state.video.reduce((s, c) => s + len(c), 0);
 const contentEnd = () => Math.max(total(), ...state.audio.map((a) => a.start + len(a)), 0);
 function clipStart(i) { let s = 0; for (let k = 0; k < i; k++) s += len(state.video[k]); return s; }
@@ -99,11 +102,11 @@ async function importPaths(paths, target) {
       const info = await api.probe(p);
       if (!info.ok) { toast(`Can't open "${name}". ${info.error || ''}`, 5000); continue; }
       m = { id: newId(), path: p, name, kind: info.kind, duration: info.duration, width: info.width, height: info.height,
-        hasAudio: info.hasAudio, needsProxy: info.needsProxy, url: info.needsProxy ? null : info.url, proxy: { state: 'none', frac: 0 } };
+        hasAudio: info.hasAudio, needsProxy: info.needsProxy, url: info.needsProxy ? null : info.url, orient: info.orient || 1, proxy: { state: 'none', frac: 0 } };
       state.media.push(m);
       loadMediaExtras(m);
     }
-    const asAudio = target === 'music' || target === 'voice' || m.kind === 'audio';
+    const asAudio = !isImg(m) && (target === 'music' || target === 'voice' || m.kind === 'audio');
     if (asAudio) {
       if (!m.hasAudio) { toast(`"${name}" has no sound.`, 4000); continue; }
       ensureHistory();
@@ -120,11 +123,11 @@ async function importPaths(paths, target) {
   }
   if (addedVideo) {
     if (wasEmpty) { state.selected = null; seekTo(0); }
-    toast(`${addedVideo} video clip${addedVideo > 1 ? 's' : ''} added to the timeline`);
+    toast(`${addedVideo} clip${addedVideo > 1 ? 's' : ''} added to the timeline`);
   }
   renderAll();
 }
-const makeVideoClip = (m) => ({ id: newId(), mediaId: m.id, in: 0, out: m.duration, volume: 1, muted: false });
+const makeVideoClip = (m) => ({ id: newId(), mediaId: m.id, in: 0, out: isImg(m) ? PHOTO_SECONDS : m.duration, volume: 1, muted: false });
 
 function addAudioClip(m, track, start, announce) {
   const T = total();
@@ -147,6 +150,11 @@ function addAudioClip(m, track, start, announce) {
 }
 
 function loadMediaExtras(m) {
+  if (isImg(m)) {
+    m.thumb = m.url;
+    const img = new Image(); img.onload = () => { m.stripFrames = [img]; renderTimeline(); renderMedia(); }; img.src = m.url;
+    return;
+  }
   if (m.needsProxy && !m.url) ensurePreview(m);
   if (m.kind === 'video') {
     api.thumb(m.path, Math.min(1, m.duration * 0.1)).then((t) => { m.thumb = t; renderMedia(); });
@@ -193,15 +201,17 @@ function renderMedia() {
     el.draggable = !m.missing;
     el.title = m.path;
     const sub = m.missing ? '⚠ File moved or deleted'
+      : isImg(m) ? `Photo · ${m.width}×${m.height}`
       : m.kind === 'video' ? `${fmtShort(m.duration)} · ${m.width}×${m.height}${m.hasAudio ? '' : ' · no sound'}`
         : `${fmtShort(m.duration)} · audio`;
     const prox = m.proxy.state === 'making' ? `<div class="prox" title="Preparing preview"><div style="width:${Math.round(m.proxy.frac * 100)}%"></div></div>` : '';
     el.innerHTML = `<div class="th" ${m.thumb ? `style="background-image:url('${m.thumb}')"` : ''}>${m.kind === 'audio' ? '🎵' : (m.thumb ? '' : '🎬')}</div>` +
-      `<div class="meta"><div class="name"></div><div class="sub">${sub}</div></div><div class="acts"></div>${prox}`;
+      `${isImg(m) ? '<span class="kind-badge">🖼</span>' : ''}<div class="meta"><div class="name"></div><div class="sub">${sub}</div></div><div class="acts"></div>${prox}`;
     el.querySelector('.name').textContent = m.name;
     const acts = el.querySelector('.acts');
     const btn = (txt, title, fn) => { const b = document.createElement('button'); b.textContent = txt; b.title = title; b.onclick = (e) => { e.stopPropagation(); fn(); }; acts.appendChild(b); };
     if (!m.missing) {
+      if (isImg(m)) btn('+ Add photo', 'Add to the end of the video track', () => { pushHistory(); const c = makeVideoClip(m); state.video.push(c); renderAll(); seekTo(state.playhead); });
       if (m.kind === 'video') btn('+ Video', 'Add to the end of the video track', () => { pushHistory(); const c = makeVideoClip(m); state.video.push(c); renderAll(); seekTo(state.playhead); });
       if (m.hasAudio) btn(m.kind === 'video' ? '+ Sound' : '+ Music', 'Add as background music at the red line', () => { pushHistory(); addAudioClip(m, 'music', state.playhead, true); renderAll(); });
       if (m.kind === 'audio') btn('+ Voice', 'Add as voice-over at the red line', () => { pushHistory(); addAudioClip(m, 'voice', state.playhead, true); renderAll(); });
@@ -223,8 +233,12 @@ function drawStrip(canvas, clip, m, w, h) {
   const n = frames.length;
   for (let x = 0; x < cw; x += tw) {
     const t = clip.in + ((x + tw / 2) / scale) / state.zoom;
-    const img = frames[clamp(Math.floor((t / m.duration) * n), 0, n - 1)];
-    if (img && img.complete && img.naturalWidth) ctx.drawImage(img, x, 0, tw, ch);
+    const img = n === 1 ? frames[0] : frames[clamp(Math.floor((t / m.duration) * n), 0, n - 1)];
+    if (img && img.complete && img.naturalWidth) { // crop to fill the tile without stretching
+      const iw = img.naturalWidth, ih = img.naturalHeight, ta = tw / ch;
+      let sw = iw, sh = ih; if (iw / ih > ta) sw = ih * ta; else sh = iw / ta;
+      ctx.drawImage(img, (iw - sw) / 2, (ih - sh) / 2, sw, sh, x, 0, tw, ch);
+    }
   }
 }
 
@@ -243,18 +257,18 @@ function renderTimeline() {
   $('ruler').innerHTML = html;
 
   const lv = $('laneVideo');
-  lv.innerHTML = state.video.length ? '' : '<div class="lane-empty">Import videos – they appear here</div>';
+  lv.innerHTML = state.video.length ? '' : '<div class="lane-empty">Import videos or photos – they appear here</div>';
   const laneH = lv.clientHeight || 92;
   state.video.forEach((c, i) => {
     const m = mediaOf(c);
     const w = Math.max(6, len(c) * z);
     const el = document.createElement('div');
-    el.className = 'clip v' + (c.id === state.selected ? ' sel' : '');
+    el.className = 'clip v' + (isImg(m) ? ' photo' : '') + (c.id === state.selected ? ' sel' : '');
     el.style.width = w + 'px';
     el.dataset.id = c.id;
     const cv = document.createElement('canvas'); el.appendChild(cv);
     el.insertAdjacentHTML('beforeend', '<div class="shade"></div><div class="h l" title="Drag to trim the start"></div><div class="label"></div><div class="dur"></div>' +
-      ((c.muted || !m.hasAudio) ? '<div class="badge">🔇</div>' : '') + '<div class="h r" title="Drag to trim the end"></div>');
+      (isImg(m) ? '<div class="badge">🖼</div>' : (c.muted || !m.hasAudio) ? '<div class="badge">🔇</div>' : '') + `<div class="h r" title="${isImg(m) ? 'Drag to show the photo longer or shorter' : 'Drag to trim the end'}"></div>`);
     el.querySelector('.label').textContent = m.name;
     el.querySelector('.dur').textContent = fmt(len(c));
     drawStrip(cv, c, m, w, laneH - 4);
@@ -361,13 +375,32 @@ function renderInspector() {
   }
   const { type, clip: c } = found;
   const m = mediaOf(c);
-  if (type === 'video') {
+  if (type === 'video' && isImg(m)) {
+    $('inspTitle').textContent = 'Photo';
+    box.insertAdjacentHTML('beforeend', `<div><span class="tag photo">🖼 Photo</span><div class="title"></div><div class="muted small">${m.width}×${m.height}</div></div>`);
+    box.querySelector('.title').textContent = m.name;
+    box.insertAdjacentHTML('beforeend', `<div class="photo-prev" style="background-image:url('${m.url}')"></div>`);
+    box.appendChild(numberRow([{ label: 'Show for (seconds)', value: len(c), set: (v) => { c.out = c.in + clamp(v, MIN_LEN, 3600); } }]));
+    const quick = document.createElement('div'); quick.className = 'quick';
+    for (const sec of [2, 3, 5, 10]) quick.appendChild(button(sec + ' s', () => { pushHistory(); c.out = c.in + sec; resetPrep(); renderAll(); seekTo(state.playhead); }));
+    box.appendChild(quick);
+    box.appendChild(button('Use this length for all photos', () => {
+      pushHistory(); const L = len(c);
+      for (const v of state.video) if (isImg(mediaOf(v))) v.out = v.in + L;
+      toast(`All photos now show for ${L.toFixed(1)} seconds`); resetPrep(); renderAll(); seekTo(state.playhead);
+    }));
+    const two = document.createElement('div'); two.className = 'two';
+    two.appendChild(button('⧉ Duplicate', duplicateSelected));
+    two.appendChild(button('🗑 Delete', deleteSelected));
+    box.appendChild(two);
+    box.insertAdjacentHTML('beforeend', '<div class="tips">Tip: drag the photo\'s edge on the timeline to show it longer. Drag it left or right to change the order.</div>');
+  } else if (type === 'video') {
     $('inspTitle').textContent = 'Video clip';
     box.insertAdjacentHTML('beforeend', `<div><span class="tag video">🎬 Video</span><div class="title"></div><div class="muted small">Full video ${fmt(m.duration)} · ${m.width}×${m.height}</div></div>`);
     box.querySelector('.title').textContent = m.name;
     box.appendChild(numberRow([
       { label: 'Start at (sec)', value: c.in, set: (v) => { c.in = clamp(v, 0, c.out - MIN_LEN); } },
-      { label: 'End at (sec)', value: c.out, set: (v) => { c.out = clamp(v, c.in + MIN_LEN, m.duration); } },
+      { label: 'End at (sec)', value: c.out, set: (v) => { c.out = clamp(v, c.in + MIN_LEN, maxOut(m)); } },
     ]));
     box.insertAdjacentHTML('beforeend', `<div class="row"><span class="lbl">Clip length</span><div>${fmt(len(c))}</div></div>`);
     if (m.hasAudio) {
@@ -380,7 +413,7 @@ function renderInspector() {
     } else box.insertAdjacentHTML('beforeend', '<div class="muted">This clip has no sound.</div>');
     const two = document.createElement('div'); two.className = 'two';
     two.appendChild(button('✂ Split here', splitAtPlayhead));
-    two.appendChild(button('↺ Reset trim', () => { pushHistory(); c.in = 0; c.out = m.duration; resetPrep(); renderAll(); seekTo(state.playhead); }));
+    two.appendChild(button('↺ Reset trim', () => { pushHistory(); c.in = 0; c.out = maxOut(m); resetPrep(); renderAll(); seekTo(state.playhead); }));
     box.appendChild(two);
     box.appendChild(button('🗑 Delete clip', deleteSelected));
   } else {
@@ -411,6 +444,14 @@ function renderInspector() {
 
 // ---------------- preview engine ----------------
 const vids = [$('vidA'), $('vidB')];
+const photoEl = $('photo');
+let showingPhoto = false;
+function showPhoto(url) {
+  for (const v of vids) { v.pause(); v.classList.add('off'); }
+  if (photoEl.dataset.url !== url) { photoEl.dataset.url = url; photoEl.src = url; }
+  photoEl.classList.remove('off'); showingPhoto = true;
+}
+function hidePhoto() { if (showingPhoto) { photoEl.classList.add('off'); showingPhoto = false; } }
 let act = 0, curIndex = -1, loadToken = 0, advancing = false;
 let recMuteVideo = false;
 const audioEls = new Map(); // clipId -> HTMLAudioElement
@@ -428,13 +469,14 @@ function setSrc(el, url) {
   });
 }
 function resetPrep() { for (const v of vids) delete v.dataset.prep; }
-function showVid(i) { act = i; vids[i].classList.remove('off'); vids[1 - i].classList.add('off'); }
+function showVid(i) { hidePhoto(); act = i; vids[i].classList.remove('off'); vids[1 - i].classList.add('off'); }
 
 function applyVideoAudio() {
   const c = state.video[curIndex];
   const el = vids[act];
   vids[1 - act].muted = true;
   if (!c) return;
+  if (isImg(mediaOf(c))) { el.muted = true; return; }
   el.muted = !!c.muted || recMuteVideo;
   el.volume = clamp(c.volume ?? 1, 0, 1);
 }
@@ -458,6 +500,7 @@ async function seekTo(t, playAfter) {
   const token = ++loadToken;
   const loc = t < total() || !state.audio.length ? locate(t) : null;
   if (!loc) {
+    if (!state.video.length) hidePhoto();
     curIndex = state.video.length ? state.video.length : -1;
     for (const v of vids) v.pause();
     if (!state.video.length) for (const v of vids) { v.removeAttribute('src'); delete v.dataset.url; v.load(); }
@@ -466,6 +509,11 @@ async function seekTo(t, playAfter) {
   curIndex = loc.index;
   const m = mediaOf(loc.clip);
   updateStageMsg();
+  if (isImg(m)) {
+    showPhoto(m.url);
+    clockBase = performance.now(); clockStart = t;
+    syncAudio(); return;
+  }
   if (!m.url) { if (!m.missing) ensurePreview(m); syncAudio(); return; }
   const el = vids[act];
   const ok = await setSrc(el, m.url);
@@ -503,7 +551,13 @@ function tick() {
   const el = vids[act];
   const m = c && mediaOf(c);
   let waiting = !!c;
-  if (c && m && m.url && el.dataset.url === m.url) {
+  if (c && isImg(m)) {
+    // photos run on the clock
+    waiting = false;
+    state.playhead = clockStart + (performance.now() - clockBase) / 1000;
+    if (state.playhead - clipStart(curIndex) >= len(c)) { state.playhead = clipStart(curIndex) + len(c); advance(); }
+    else if (clipStart(curIndex) + len(c) - state.playhead < 1.5) prepareNext();
+  } else if (c && m && m.url && el.dataset.url === m.url) {
     if (!advancing && !el.seeking && el.readyState >= 2) {
       waiting = false;
       if (el.paused) el.play().catch(() => {});
@@ -530,6 +584,7 @@ function prepareNext() {
   if (!n) return;
   const cm = mediaOf(c), nm = mediaOf(n);
   if (nm === cm && Math.abs(n.in - c.out) < 0.05) return; // continuous after a split – keeps playing
+  if (isImg(nm)) { if (!nm._pre) { nm._pre = new Image(); nm._pre.src = nm.url; } return; }
   if (!nm.url) { ensurePreview(nm); return; }
   const sb = vids[1 - act];
   if (sb.dataset.prep === n.id) return;
@@ -549,6 +604,7 @@ function advance() {
   const cm = mediaOf(c), nm = mediaOf(n);
   curIndex++;
   if (nm === cm && Math.abs(n.in - c.out) < 0.05) { applyVideoAudio(); return; }
+  if (isImg(nm)) { vids[act].pause(); showPhoto(nm.url); clockBase = performance.now(); clockStart = clipStart(curIndex); state.playhead = clockStart; applyVideoAudio(); return; }
   const sb = vids[1 - act];
   if (sb.dataset.prep === n.id && nm.url && sb.dataset.url === nm.url && sb.readyState >= 2 && Math.abs(sb.currentTime - n.in) < 0.15) {
     delete sb.dataset.prep;
@@ -653,8 +709,9 @@ function trimVideo(e, c, side) {
   trackDrag((ev) => {
     const dt = (ev.clientX - x0) / state.zoom;
     if (Math.abs(ev.clientX - x0) > 1) moved = true;
-    if (side === 'in') c.in = clamp(o.in + dt, 0, c.out - MIN_LEN);
-    else c.out = clamp(o.out + dt, c.in + MIN_LEN, m.duration);
+    if (side === 'in' && isImg(m)) c.out = clamp(o.out - dt, c.in + MIN_LEN, maxOut(m)); // photo: left edge also changes how long it shows
+    else if (side === 'in') c.in = clamp(o.in + dt, 0, c.out - MIN_LEN);
+    else c.out = clamp(o.out + dt, c.in + MIN_LEN, maxOut(m));
     renderTimeline();
     seekSoon(side === 'in' ? clipStart(idx) : clipStart(idx) + len(c) - 0.001);
   }, () => {
@@ -954,7 +1011,7 @@ async function finishRecording() {
 function projectJson() {
   return JSON.stringify({
     app: 'DPG Video Editor', version: 2, format: state.format, fit: state.fit,
-    media: state.media.map((m) => ({ id: m.id, path: m.path, name: m.name, kind: m.kind, duration: m.duration, width: m.width, height: m.height, hasAudio: m.hasAudio, needsProxy: m.needsProxy })),
+    media: state.media.map((m) => ({ id: m.id, path: m.path, name: m.name, kind: m.kind, duration: m.duration, width: m.width, height: m.height, hasAudio: m.hasAudio, needsProxy: m.needsProxy, orient: m.orient || 1 })),
     video: state.video, audio: state.audio,
   }, null, 1);
 }
@@ -1050,7 +1107,7 @@ async function runExport() {
   const t0 = Date.now();
   const job = {
     output: out, width: f.w, height: f.h, fps: +$('selFps').value, fit: state.fit, quality: $('selQuality').value, useGpu: $('chkGpu').checked,
-    video: state.video.map((c) => { const m = mediaOf(c); return { path: m.path, in: c.in, out: c.out, hasAudio: m.hasAudio, muted: !!c.muted, volume: c.volume ?? 1 }; }),
+    video: state.video.map((c) => { const m = mediaOf(c); return { path: m.path, in: c.in, out: c.out, hasAudio: m.hasAudio && !isImg(m), muted: !!c.muted, volume: c.volume ?? 1, image: isImg(m), orient: m.orient || 1 }; }),
     audio: state.audio.map((a) => ({ path: mediaOf(a).path, start: a.start, in: a.in, out: a.out, volume: a.volume, fadeIn: a.fadeIn || 0, fadeOut: a.fadeOut || 0 })),
   };
   exporting = true;
@@ -1081,9 +1138,12 @@ api.onExportNote((n) => { $('progText').textContent = n; });
 // ---------------- wiring ----------------
 const importVideos = async () => importPaths(await api.openMedia('video'));
 const addMusic = async () => importPaths(await api.openMedia('audio'), 'music');
+const addPhotos = async () => importPaths(await api.openMedia('image'));
 $('btnImport').onclick = importVideos;
 $('btnWelcomeImport').onclick = importVideos;
 $('btnImportAudio').onclick = addMusic;
+$('btnAddPhotos').onclick = addPhotos;
+$('btnAddPhotos2').onclick = addPhotos;
 $('btnAddMusic').onclick = addMusic;
 $('btnAddVoice').onclick = async () => importPaths(await api.openMedia('audio'), 'voice');
 $('btnRecord').onclick = openRecorder;

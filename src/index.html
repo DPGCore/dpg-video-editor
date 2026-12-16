@@ -110,6 +110,10 @@
     <button id="btnDelete" title="Delete the selected clip (Delete)">🗑 Delete</button>
     <button id="btnDup" title="Copy the selected clip (Ctrl+D)">⧉ Duplicate</button>
     <span class="sep"></span>
+    <button id="btnSlow" class="speed" title="Slow motion: make the selected clip play at half speed">🐢 Slow</button>
+    <button id="btnNormal" class="speed" title="Normal speed (1×)">1×</button>
+    <button id="btnFast" class="speed" title="Fast: make the selected clip play 2× faster">🐇 Fast</button>
+    <span class="sep"></span>
     <button id="btnAddText" class="text" title="Add text on top of the video (T)">🔤 Text</button>
     <button id="btnAddOverlay" class="overlay" title="Put a picture or video on top of your video">🖼 Overlay</button>
     <button id="btnAddPhotos2" class="photo" title="Add photos to the video track">📷 Photos</button>
@@ -207,6 +211,7 @@
       <li><b>Import</b> videos with the button or drag them in. They appear on the 🎬 Video track.</li>
       <li><b>Cut:</b> click the timeline to move the red line, press <kbd>S</kbd> to split, select the part you don't want and press <kbd>Delete</kbd>. Or drag the edges of a clip.</li>
       <li><b>Reorder:</b> drag clips left or right.</li>
+      <li><b>Speed:</b> click a clip, then 🐢 Slow (0.5×) or 🐇 Fast (2×), or pick any speed from 0.25× to 4× on the right. Split first to change just one part.</li>
       <li><b>Text:</b> click 🔤 Text, type in the box on the right, then drag the text in the preview to move it. Drag its corner to make it bigger.</li>
       <li><b>Overlay:</b> click 🖼 Overlay to put a picture or video on top (like a facecam or logo). Drag it in the preview to move it, drag the corner to resize.</li>
       <li><b>Animations:</b> click a clip, text or overlay and choose an animation on the right (fade, pop, slide, zoom).</li>
@@ -222,7 +227,7 @@
       <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Y</kbd></td><td>Undo / redo</td><td><kbd>+</kbd> <kbd>-</kbd></td><td>Zoom timeline</td></tr>
       <tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>Save project</td><td><kbd>Ctrl</kbd>+<kbd>E</kbd></td><td>Export</td></tr>
     </table>
-    <p class="muted small">Your videos never leave your computer. DPG Video Editor works fully offline.<br>© 2026 DPGCore. All rights reserved. · Version <span id="appVersion">2.2.0</span></p>
+    <p class="muted small">Your videos never leave your computer. DPG Video Editor works fully offline.<br>© 2026 DPGCore. All rights reserved. · Version <span id="appVersion">2.3.0</span></p>
     <div class="modal-actions"><button id="btnLogs2">Open log folder</button><button id="btnHelpClose" class="primary">Got it</button></div>
   </div>
 </div>

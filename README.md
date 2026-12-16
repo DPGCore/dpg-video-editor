@@ -13,6 +13,7 @@ From the [Releases](https://github.com/DPGCore/dpg-video-editor/releases/latest)
 
 ## Features
 - Import videos and photos (JPG, PNG, WEBP, GIF) by button or drag & drop from File Explorer
+- ⏱ Speed per clip: 0.25× slow motion to 4× fast, pitch-correct sound, 🐢 Slow / 🐇 Fast buttons
 - 🔤 Text on video: fonts, size, colour, bold/italic, outline / shadow / box, drag to place, corner to resize
 - 🧩 Overlays: pictures or videos on top (facecam, logo), move, resize, opacity, own sound
 - ✨ Animations: fade / pop / slide in & out for text and overlays; fade from black/white, zoom, slide transitions and slow zoom for clips and photos

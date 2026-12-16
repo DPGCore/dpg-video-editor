@@ -248,3 +248,11 @@ button.text { border-color: #4b50b8; } button.overlay { border-color: #9a6a1c; }
 .toggles input[type=color] { width: 42px; height: 32px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: none; }
 .section { border-top: 1px solid var(--line); padding-top: 10px; display: flex; flex-direction: column; gap: 10px; }
 .section > .lbl { color: var(--text) !important; font-weight: 700; }
+
+/* speed */
+.speed-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+.speed-grid button { padding: 6px 0; font-size: 12px; }
+.speed-grid button.on { background: var(--accent); border-color: var(--accent); }
+button.speed { border-color: #3d6b8a; }
+.clip .badge .spd { font-size: 10.5px; font-weight: 700; padding: 1px 5px; border-radius: 4px; margin-right: 4px; }
+.clip .badge .spd.slow { background: #1e6fd9cc; } .clip .badge .spd.fast { background: #d9731ecc; }

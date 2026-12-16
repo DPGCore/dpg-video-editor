@@ -32,7 +32,9 @@ function fmtEta(s) { if (s == null || !isFinite(s)) return ''; if (s < 60) retur
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const mediaById = (id) => state.media.find((m) => m.id === id);
 const mediaOf = (c) => mediaById(c.mediaId);
-const len = (c) => c.out - c.in;
+const spd = (c) => (c && c.speed > 0 ? c.speed : 1);
+const len = (c) => (c.out - c.in) / spd(c); // time on the timeline (a 2× clip takes half as long)
+const SPEEDS = [0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4];
 const isImg = (m) => m && m.kind === 'image';
 const PHOTO_SECONDS = 5;
 const maxOut = (m) => (isImg(m) ? 3600 : m.duration); // a photo can be shown as long as you like
@@ -235,7 +237,7 @@ function drawStrip(canvas, clip, m, w, h) {
   const tw = Math.max(8, ch * 16 / 9);
   const n = frames.length;
   for (let x = 0; x < cw; x += tw) {
-    const t = clip.in + ((x + tw / 2) / scale) / state.zoom;
+    const t = clip.in + ((x + tw / 2) / scale) / state.zoom * spd(clip);
     const img = n === 1 ? frames[0] : frames[clamp(Math.floor((t / m.duration) * n), 0, n - 1)];
     if (img && img.complete && img.naturalWidth) { // crop to fill the tile without stretching
       const iw = img.naturalWidth, ih = img.naturalHeight, ta = tw / ch;
@@ -271,7 +273,7 @@ function renderTimeline() {
     el.dataset.id = c.id;
     const cv = document.createElement('canvas'); el.appendChild(cv);
     el.insertAdjacentHTML('beforeend', '<div class="shade"></div><div class="h l" title="Drag to trim the start"></div><div class="label"></div><div class="dur"></div>' +
-      (isImg(m) ? '<div class="badge">🖼</div>' : (c.muted || !m.hasAudio) ? '<div class="badge">🔇</div>' : '') + `<div class="h r" title="${isImg(m) ? 'Drag to show the photo longer or shorter' : 'Drag to trim the end'}"></div>`);
+      (isImg(m) ? '<div class="badge">🖼</div>' : `<div class="badge">${spd(c) !== 1 ? `<span class="spd ${spd(c) < 1 ? 'slow' : 'fast'}">${spd(c) < 1 ? '🐢' : '🐇'} ${spd(c)}×</span>` : ''}${(c.muted || !m.hasAudio) ? '🔇' : ''}</div>`) + `<div class="h r" title="${isImg(m) ? 'Drag to show the photo longer or shorter' : 'Drag to trim the end'}"></div>`);
     el.querySelector('.label').textContent = m.name;
     el.querySelector('.dur').textContent = fmt(len(c));
     drawStrip(cv, c, m, w, laneH - 4);
@@ -408,7 +410,7 @@ function renderInspector() {
       { label: 'Start at (sec)', value: c.in, set: (v) => { c.in = clamp(v, 0, c.out - MIN_LEN); } },
       { label: 'End at (sec)', value: c.out, set: (v) => { c.out = clamp(v, c.in + MIN_LEN, maxOut(m)); } },
     ]));
-    box.insertAdjacentHTML('beforeend', `<div class="row"><span class="lbl">Clip length</span><div>${fmt(len(c))}</div></div>`);
+    box.insertAdjacentHTML('beforeend', `<div class="row"><span class="lbl">Clip length on timeline</span><div>${fmt(len(c))}${spd(c) !== 1 ? ` <span class="muted">(at ${spd(c)}× speed)</span>` : ''}</div></div>`);
     if (m.hasAudio) {
       box.appendChild(slider('Clip sound', 0, 2, 0.05, c.volume ?? 1, (v) => Math.round(v * 100) + '%', (v) => { c.volume = v; }));
       const lab = document.createElement('label'); lab.className = 'check';
@@ -417,6 +419,7 @@ function renderInspector() {
       chk.onchange = () => { pushHistory(); c.muted = chk.checked; renderTimeline(); applyVideoAudio(); };
       box.appendChild(lab);
     } else box.insertAdjacentHTML('beforeend', '<div class="muted">This clip has no sound.</div>');
+    box.appendChild(speedSection(c));
     box.appendChild(clipAnimSection(c, false));
     const two = document.createElement('div'); two.className = 'two';
     two.appendChild(button('✂ Split here', splitAtPlayhead));
@@ -484,8 +487,11 @@ function applyVideoAudio() {
   vids[1 - act].muted = true;
   if (!c) return;
   if (isImg(mediaOf(c))) { el.muted = true; return; }
+  if (state.playing && el.paused === false && el.playbackRate !== spd(c)) el.playbackRate = spd(c);
   el.muted = !!c.muted || recMuteVideo;
   el.volume = clamp(c.volume ?? 1, 0, 1);
+  el.preservesPitch = true;
+  if (el.playbackRate !== spd(c)) { el.defaultPlaybackRate = spd(c); el.playbackRate = spd(c); }
 }
 
 function updateStageMsg() {
@@ -527,7 +533,7 @@ async function seekTo(t, playAfter) {
   if (token !== loadToken) return;
   if (!ok) { previewFailed(m); return; }
   showVid(act);
-  const target = loc.clip.in + Math.min(loc.offset, len(loc.clip) - 0.001);
+  const target = loc.clip.in + Math.min(loc.offset, len(loc.clip) - 0.001) * spd(loc.clip);
   if (Math.abs(el.currentTime - target) > 0.03) el.currentTime = target;
   applyVideoAudio();
   if (playAfter && state.playing) el.play().catch(() => {});
@@ -570,7 +576,7 @@ function tick() {
       waiting = false;
       if (el.paused) el.play().catch(() => {});
       const src = el.currentTime;
-      state.playhead = clipStart(curIndex) + clamp(src - c.in, 0, len(c));
+      state.playhead = clipStart(curIndex) + clamp((src - c.in) / spd(c), 0, len(c));
       clockBase = performance.now(); clockStart = state.playhead;
       if (src >= c.out - 0.025 || el.ended) advance();
       else if (c.out - src < 1.5) prepareNext();
@@ -718,8 +724,8 @@ function trimVideo(e, c, side) {
     const dt = (ev.clientX - x0) / state.zoom;
     if (Math.abs(ev.clientX - x0) > 1) moved = true;
     if (side === 'in' && isImg(m)) c.out = clamp(o.out - dt, c.in + MIN_LEN, maxOut(m)); // photo: left edge also changes how long it shows
-    else if (side === 'in') c.in = clamp(o.in + dt, 0, c.out - MIN_LEN);
-    else c.out = clamp(o.out + dt, c.in + MIN_LEN, maxOut(m));
+    else if (side === 'in') c.in = clamp(o.in + dt * spd(c), 0, c.out - MIN_LEN);
+    else c.out = clamp(o.out + dt * (isImg(m) ? 1 : spd(c)), c.in + MIN_LEN, maxOut(m));
     renderTimeline();
     seekSoon(side === 'in' ? clipStart(idx) : clipStart(idx) + len(c) - 0.001);
   }, () => {
@@ -877,7 +883,7 @@ function splitAtPlayhead() {
   if (!loc) return;
   if (loc.offset < MIN_LEN || len(loc.clip) - loc.offset < MIN_LEN) return toast('Move the red line inside a clip to split it');
   pushHistory();
-  const cut = loc.clip.in + loc.offset;
+  const cut = loc.clip.in + loc.offset * spd(loc.clip);
   const right = { ...loc.clip, id: newId(), in: cut };
   loc.clip.out = cut;
   state.video.splice(loc.index + 1, 0, right);
@@ -1122,7 +1128,7 @@ async function runExport() {
   const job = {
     output: out, width: f.w, height: f.h, fps: +$('selFps').value, fit: state.fit, quality: $('selQuality').value, useGpu: $('chkGpu').checked,
     video: state.video.map((c) => { const m = mediaOf(c); return { path: m.path, in: c.in, out: c.out, hasAudio: m.hasAudio && !isImg(m), muted: !!c.muted, volume: c.volume ?? 1, image: isImg(m), orient: m.orient || 1,
-      tin: c.tin || 'none', tinDur: c.tinDur || 0.5, tout: c.tout || 'none', toutDur: c.toutDur || 0.5, motion: c.motion || 'none' }; }),
+      tin: c.tin || 'none', tinDur: c.tinDur || 0.5, tout: c.tout || 'none', toutDur: c.toutDur || 0.5, motion: c.motion || 'none', speed: isImg(m) ? 1 : spd(c) }; }),
     overlays: await exportOverlays(f.w, f.h),
     audio: state.audio.map((a) => ({ path: mediaOf(a).path, start: a.start, in: a.in, out: a.out, volume: a.volume, fadeIn: a.fadeIn || 0, fadeOut: a.fadeOut || 0 })),
   };
@@ -1591,6 +1597,50 @@ async function exportOverlays(W, H) {
   return out;
 }
 
+
+// ---------------- clip speed (slow motion / fast forward) ----------------
+function setClipSpeed(c, v) {
+  const m = mediaOf(c);
+  if (!c || !m || isImg(m)) return;
+  // keep the red line on the same moment of the clip
+  const i = state.video.indexOf(c), start = clipStart(i);
+  const srcAt = state.playhead >= start && state.playhead < start + len(c) ? c.in + (state.playhead - start) * spd(c) : null;
+  c.speed = clamp(Math.round(v * 100) / 100, 0.25, 4);
+  resetPrep(); renderAll();
+  seekTo(srcAt != null ? start + (srcAt - c.in) / spd(c) : state.playhead);
+}
+function speedSection(c) {
+  const sec = document.createElement('div'); sec.className = 'section';
+  sec.innerHTML = `<span class="lbl">⏱ Speed <span class="muted" style="font-weight:400">– now ${spd(c)}×</span></span>`;
+  const grid = document.createElement('div'); grid.className = 'speed-grid';
+  for (const v of SPEEDS) {
+    const b = button((v < 1 ? '🐢 ' : v > 1 ? '🐇 ' : '') + v + '×', () => { pushHistory(); setClipSpeed(c, v); });
+    b.title = v < 1 ? 'Slow motion' : v > 1 ? 'Fast forward' : 'Normal speed';
+    if (spd(c) === v) b.classList.add('on');
+    grid.appendChild(b);
+  }
+  sec.appendChild(grid);
+  const sl = slider('Custom speed', 0.25, 4, 0.05, spd(c), (v) => v.toFixed(2) + '×', (v) => { c.speed = v; });
+  const inp = sl.querySelector('input');
+  inp.onchange = () => setClipSpeed(c, +inp.value); // update timeline + preview when you let go
+  sec.appendChild(sl);
+  sec.appendChild(button('Use this speed on all video clips', () => {
+    pushHistory();
+    for (const v of state.video) if (!isImg(mediaOf(v))) v.speed = spd(c);
+    toast(`All video clips now play at ${spd(c)}×`); resetPrep(); renderAll(); seekTo(state.playhead);
+  }));
+  sec.insertAdjacentHTML('beforeend', '<div class="muted small">The sound keeps a normal voice (no chipmunk sound). Tip: split the clip first to slow down just one part.</div>');
+  return sec;
+}
+function quickSpeed(v) {
+  const f = findClip(state.selected);
+  let c = f && f.type === 'video' ? f.clip : null;
+  if (!c) { const loc = locate(state.playhead); c = loc && loc.clip; }
+  if (!c || isImg(mediaOf(c))) return toast('Click a video clip first, then choose a speed');
+  pushHistory(); state.selected = c.id; setClipSpeed(c, v);
+  toast(v < 1 ? `🐢 Slow motion: ${v}×` : v > 1 ? `🐇 Fast: ${v}×` : 'Normal speed');
+}
+
 // ---------------- wiring ----------------
 const importVideos = async () => importPaths(await api.openMedia('video'));
 const addMusic = async () => importPaths(await api.openMedia('audio'), 'music');
@@ -1601,6 +1651,9 @@ $('btnImportAudio').onclick = addMusic;
 $('btnAddPhotos').onclick = addPhotos;
 $('btnAddPhotos2').onclick = addPhotos;
 $('btnAddText').onclick = () => addText();
+$('btnSlow').onclick = () => quickSpeed(0.5);
+$('btnFast').onclick = () => quickSpeed(2);
+$('btnNormal').onclick = () => quickSpeed(1);
 $('btnAddOverlay').onclick = async () => {
   const paths = await api.openMedia('video');
   for (const p of paths) {

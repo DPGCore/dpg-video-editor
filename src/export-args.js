@@ -23,6 +23,15 @@ function encoderArgs(encoder, quality) {
   }
 }
 
+// atempo works best between 0.5× and 2×, so bigger changes are done in steps (keeps a normal voice)
+function atempoChain(speed) {
+  const parts = []; let x = speed;
+  while (x > 2.0001) { parts.push('atempo=2'); x /= 2; }
+  while (x < 0.4999) { parts.push('atempo=0.5'); x /= 0.5; }
+  if (Math.abs(x - 1) > 1e-4) parts.push(`atempo=${x.toFixed(4)}`);
+  return parts;
+}
+
 function audioChain(len, volume, fadeIn, fadeOut, start) {
   const chain = ['aresample=48000', 'aformat=sample_fmts=fltp:channel_layouts=stereo', `atrim=duration=${n3(len)}`, 'asetpts=PTS-STARTPTS',
     `volume=${volume.toFixed(3)}`];
@@ -37,7 +46,7 @@ function audioChain(len, volume, fadeIn, fadeOut, start) {
 /**
  * job = {
  *   output, width, height, fps, fit: 'fit'|'fill', quality: 'best'|'good'|'fast',
- *   video:    [{ path, in, out, hasAudio, muted, volume, image, tin, tinDur, tout, toutDur, motion }],  // one after another
+ *   video:    [{ path, in, out, speed, hasAudio, muted, volume, image, tin, tinDur, tout, toutDur, motion }],  // one after another
  *   audio:    [{ path, start, in, out, volume, fadeIn, fadeOut }],                                      // music + voice
  *   overlays: [{ kind: 'video'|'image'|'text', path, start, in, out, cx, cy, widthPx, opacity,          // on top, in order
  *                hasAudio, muted, volume, animIn, animOut, animDur }],
@@ -54,23 +63,27 @@ function buildExportArgs(job, encoder = 'libx264') {
 
   // ---- main video track ----
   job.video.forEach((c, i) => {
-    const dur = Math.max(0.05, c.out - c.in);
+    const speed = !c.image && c.speed > 0 ? Math.min(4, Math.max(0.25, c.speed)) : 1;
+    const src = Math.max(0.05, c.out - c.in);   // seconds taken from the file
+    const dur = src / speed;                     // seconds on the timeline
     total += dur;
     const gif = c.image && /\.gif$/i.test(c.path);
     if (gif) args.push('-i', c.path);
     else if (c.image) args.push('-f', 'image2', '-loop', '1', '-framerate', String(fps), '-t', n3(dur), '-i', c.path);
-    else args.push('-ss', n3(c.in), '-t', n3(dur), '-i', c.path);
+    else args.push('-ss', n3(c.in), '-t', n3(src), '-i', c.path);
     // FFmpeg 6.1+ already turns phone photos upright from their EXIF data, like photo viewers do.
     const pre = gif ? `trim=end_frame=1,tpad=stop_mode=clone:stop_duration=${n3(dur + 1)},` : '';
     const scale = fit === 'fill'
       ? `scale=${W}:${H}:force_original_aspect_ratio=increase:flags=bicubic,crop=${W}:${H}`
       : `scale=${W}:${H}:force_original_aspect_ratio=decrease:flags=bicubic,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2:color=black`;
     const fx = A.clipFilters(c, dur, W, H);
-    f.push(`[${input}:v:0]${pre}${scale},setsar=1,fps=${fps},format=yuv420p,trim=duration=${n3(dur)},setpts=PTS-STARTPTS${fx.length ? ',' + fx.join(',') : ''}[v${i}]`);
+    const retime = speed !== 1 ? `setpts=(PTS-STARTPTS)/${speed.toFixed(4)},` : '';
+    f.push(`[${input}:v:0]${pre}${scale},setsar=1,${retime}fps=${fps},format=yuv420p,trim=duration=${n3(dur)},setpts=PTS-STARTPTS${fx.length ? ',' + fx.join(',') : ''}[v${i}]`);
     const vol = typeof c.volume === 'number' ? c.volume : 1;
     if (c.hasAudio && !c.image && !c.muted && vol > 0) {
       const fd = Math.min(0.02, dur / 4);
-      f.push(`[${input}:a:0]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,volume=${vol.toFixed(3)},apad,atrim=duration=${n3(dur)},asetpts=PTS-STARTPTS,afade=t=in:st=0:d=${n3(fd)},afade=t=out:st=${n3(dur - fd)}:d=${n3(fd)}[a${i}]`);
+      const tempo = atempoChain(speed);
+      f.push(`[${input}:a:0]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,volume=${vol.toFixed(3)},apad,atrim=duration=${n3(src)},asetpts=PTS-STARTPTS,${tempo.length ? tempo.join(',') + ',' : ''}apad,atrim=duration=${n3(dur)},asetpts=PTS-STARTPTS,afade=t=in:st=0:d=${n3(fd)},afade=t=out:st=${n3(dur - fd)}:d=${n3(fd)}[a${i}]`);
     } else {
       f.push(`anullsrc=r=48000:cl=stereo,atrim=duration=${n3(dur)},aformat=sample_fmts=fltp:channel_layouts=stereo[a${i}]`);
     }
